@@ -13,10 +13,6 @@ export const INLINE_BASE_FONT_PX = 16;
 
 // ---- Utility functions ----
 
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 export function timeoutPromise(ms: number, label: string): Promise<never> {
   return new Promise((_, reject) => {
     setTimeout(() => reject(new Error(label)), ms);
@@ -34,16 +30,6 @@ export function normalizeTableCellRichText(cell: any): any[] {
   if (isRichTextArray(cell)) return cell;
   if (cell == null) return [];
   return parseRichText(String(cell));
-}
-
-export function scaleCssLength(value: string, factor: number): string | null {
-  const match = String(value || "")
-    .trim()
-    .match(/^(-?\d*\.?\d+)([a-z%]*)$/i);
-  if (!match) return null;
-  const scaled = Number(match[1]) * factor;
-  const unit = match[2] || "px";
-  return `${scaled.toFixed(4).replace(/\.?0+$/, "")}${unit}`;
 }
 
 export function dataUrlFromBlob(blob: Blob): Promise<string> {

@@ -6,7 +6,6 @@ import { useState, useRef, useCallback } from "react";
 import { ResultPreview } from "@/components/ResultPreview";
 import { extractNotionPageId, recordMapToBlocks } from "@/lib/parity/notionImport";
 import { type FormatSlug } from "@/lib/config/models";
-import { Button } from "@/components/ui/button";
 
 type Phase = "idle" | "processing" | "ready" | "error";
 
@@ -25,7 +24,7 @@ export function NotionImportTool({ formatSlug }: NotionImportToolProps) {
   const handleImport = useCallback(async (notionUrl: string) => {
     const pageId = extractNotionPageId(notionUrl);
     if (!pageId) {
-      setErrorMessage("Invalid Notion URL. Paste a link like notion.so/Your-Page-abc123");
+      setErrorMessage("That doesn’t look like a Notion link. In Notion, open Share, then Publish, and copy the link.");
       setPhase("error");
       return;
     }
@@ -50,13 +49,13 @@ export function NotionImportTool({ formatSlug }: NotionImportToolProps) {
       const importedBlocks = recordMapToBlocks(data.recordMap, pageId);
 
       if (importedBlocks.length === 0) {
-        throw new Error("No content found on this page. Make sure it has text, not just databases or embeds.");
+        throw new Error("There’s no text on this page. Databases and embeds can’t be moved.");
       }
 
       setBlocks(importedBlocks);
       setPhase("ready");
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to import Notion page.");
+      setErrorMessage(error instanceof Error ? error.message : "The page couldn’t be opened. Check that it’s published, then try again.");
       setPhase("error");
     }
   }, []);
@@ -83,76 +82,36 @@ export function NotionImportTool({ formatSlug }: NotionImportToolProps) {
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
-  const dropZoneClass = [
-    "drop-zone",
-    phase === "idle" ? "drop-zone--idle" : "",
-    phase === "processing" ? "drop-zone--processing" : "",
-    phase === "ready" ? "hidden" : "",
-    phase === "error" ? "drop-zone--error" : "",
-  ].filter(Boolean).join(" ");
-
   return (
-    <section className="flex flex-col gap-4">
-      <div className={dropZoneClass}>
-        {phase === "idle" && (
-          <form onSubmit={handleSubmit} className="flex flex-col items-center gap-4 w-full px-4">
-            <div className="drop-zone-icon">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            </div>
-            <p className="text-base font-semibold text-foreground">Import a public Notion page</p>
-            <div className="flex w-full max-w-md gap-2">
-              <input
-                ref={inputRef}
-                type="url"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onPaste={handlePaste}
-                placeholder="https://notion.so/Your-Page-abc123..."
-                className="flex-1 h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-              <Button type="submit" disabled={!url.trim()}>
-                Import
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The page must be published to the web via Notion&apos;s Share menu
-            </p>
-          </form>
-        )}
+    <div className="converter" data-phase={phase}>
+      <div role="alert">{phase === "error" && <p className="converter-error">{errorMessage}</p>}</div>
 
-        {phase === "processing" && (
-          <div className="processing-indicator">
-            <div className="processing-dots">
-              <span /><span /><span />
-            </div>
-            <p className="text-sm font-medium text-muted-foreground">Fetching Notion page&hellip;</p>
+      {(phase === "idle" || phase === "error") && (
+        <form onSubmit={handleSubmit} className="working brand-block">
+          <h2 className="flex-1"><label htmlFor="notion-url">Paste a Notion link</label></h2>
+          <div className="url-form">
+            <input
+              id="notion-url"
+              ref={inputRef}
+              type="text"
+              inputMode="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onPaste={handlePaste}
+              placeholder="notion.site/Your-page"
+            />
+            <button type="submit" className="btn">Get page</button>
           </div>
-        )}
+        </form>
+      )}
 
-        {/* Collapsed ready state removed — result preview is visible below */}
+      {phase === "processing" && (
+        <div className="working brand-block"><h2 role="status">Getting your page</h2></div>
+      )}
 
-        {phase === "error" && (
-          <div className="drop-zone-error-inner">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="15" y1="9" x2="9" y2="15" />
-              <line x1="9" y1="9" x2="15" y2="15" />
-            </svg>
-            <p className="drop-zone-error-msg">{errorMessage}</p>
-            <Button variant="outline" size="sm" onClick={handleReset}>
-              Try again
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Result */}
       {phase === "ready" && blocks.length > 0 && (
         <ResultPreview blocks={blocks} formatSlug={formatSlug} onReset={handleReset} />
       )}
-    </section>
+    </div>
   );
 }

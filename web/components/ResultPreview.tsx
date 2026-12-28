@@ -4,14 +4,11 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { NotionSeshPreview } from "@/components/NotionSeshPreview";
-import { PdfPreviewShell } from "@/components/PdfPreviewShell";
 import { LogoIcon } from "@/components/LogoIcon";
 import { blocksToMarkdown, buildNotionPayload, getBlockData } from "@/lib/parity/serialize";
 import { buildClipboardHtmlFromBlocks } from "@/lib/parity/htmlClipboard";
 import { usePrecomputedHtml } from "@/components/usePrecomputedHtml";
 import { FORMATS, PASTE_DESTINATIONS, type FormatSlug } from "@/lib/config/models";
-import { CheckIcon, WarnIcon, XIcon } from "@/components/ui/icons";
-import { Button } from "@/components/ui/button";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { renderPdfBlob, downloadBlob, type PdfProgress } from "@/lib/pdf/renderPdf";
 
@@ -60,22 +57,9 @@ const FORMAT_LOGOS: { key: FormatSlug; logo: string }[] = [
   { key: "google-docs", logo: FORMATS["google-docs"].logo },
 ];
 
-
-const DownloadIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-);
-
-const ShareIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-);
-
-const SpinnerIcon = ({ size = 16 }: { size?: number }) => (
-  <svg className="animate-spin" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 2a10 10 0 0 1 10 10" /></svg>
-);
-
 const PROGRESS_LABELS: Record<PdfProgress, string> = {
-  preparing: "Preparing…",
-  generating: "Generating PDF…",
+  preparing: "Preparing your PDF",
+  generating: "Making your PDF",
 };
 
 interface ResultPreviewProps {
@@ -119,8 +103,7 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => containerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
-    return () => clearTimeout(t);
+    containerRef.current?.scrollIntoView({ block: "start" });
   }, []);
 
   // Revoke blob URL on unmount
@@ -173,7 +156,7 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
     }
   }, [isPdfMode, blocks, pdfState, generatePdf]);
 
-  const flash = (fb: CopyFeedback, ms = 2000) => {
+  const flash = (fb: CopyFeedback, ms = 6000) => {
     clearTimeout(feedbackTimer.current);
     setCopyFeedback(fb);
     feedbackTimer.current = setTimeout(() => setCopyFeedback(null), ms);
@@ -226,13 +209,13 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
       }
 
       const { ok } = tryCopy(types);
-      if (ok) {
-        clearTimeout(copiedFormatTimer.current);
-        setCopiedFormat(fmt);
-        copiedFormatTimer.current = setTimeout(() => setCopiedFormat(null), 2000);
-      }
+      if (!ok) return flash({ status: "failed" }, 4000);
+      clearTimeout(copiedFormatTimer.current);
+      setCopyFeedback(null);
+      setCopiedFormat(fmt);
+      copiedFormatTimer.current = setTimeout(() => setCopiedFormat(null), 6000);
     } catch {
-      // silent
+      flash({ status: "failed" }, 4000);
     }
   };
 
@@ -293,255 +276,75 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
     }
   };
 
-  // On format-specific SEO pages, show only that format's logo; on homepage show all
-  const orderedLogos = formatSlug && formatSlug !== "pdf"
-    ? FORMAT_LOGOS.filter((l) => l.key === formatSlug)
-    : FORMAT_LOGOS;
-
-  const showPdfTab = !formatSlug || isPdfMode;
   const showingPdf = isPdfMode || viewMode === "pdf";
+  const destination = formatSlug ? PASTE_DESTINATIONS[formatSlug] : undefined;
 
-  // ---- PDF viewer body (shared between both modes) ----
-  const pdfViewerBody = (
-    <>
-      {pdfState === "generating" && (
-        <div className="flex flex-col items-center justify-center gap-3 py-32 bg-muted/30">
-          <SpinnerIcon size={28} />
-          <p className="text-sm font-medium text-muted-foreground">
-            {PROGRESS_LABELS[pdfProgress]}
-          </p>
-        </div>
-      )}
+  const heading = showingPdf
+    ? pdfState === "done" ? "Your PDF is ready" : pdfState === "error" ? "The PDF couldn’t be made" : PROGRESS_LABELS[pdfProgress]
+    : copyFeedback?.status === "failed" ? "Copying was blocked. Try again."
+    : copyFeedback?.status === "partial" ? copyFeedback.message
+    : copiedFormat ? `Copied. Now paste it in ${PASTE_DESTINATIONS[copiedFormat]}.`
+    : destination ? (copyFeedback?.status === "success" ? `Copied. Now paste it in ${destination}.` : "Ready to copy")
+    : "Where are you pasting it?";
 
-      {pdfState === "error" && (
-        <div className="flex flex-col items-center justify-center gap-3 py-20 bg-muted/30">
-          <p className="text-sm text-destructive">{pdfError}</p>
-          <Button variant="outline" size="sm" onClick={() => { setPdfState("idle"); generatePdf(); }}>
-            Retry
-          </Button>
-        </div>
-      )}
-
-      {pdfState === "done" && pdfBlobUrl && (
-        <iframe
-          src={`${pdfBlobUrl}#toolbar=0`}
-          className="w-full border-0"
-          style={{ minHeight: "80vh" }}
-          title="PDF Preview"
-        />
-      )}
-    </>
-  );
-
-  // ---- PDF-only mode (formatSlug === "pdf") ----
-  if (isPdfMode) {
-    return (
-      <div className="animate-slideUp rounded-2xl overflow-clip ring-1 ring-border shadow-lg scroll-mt-16" ref={containerRef}>
-        <div className="sticky top-14 z-10 bg-card border-b border-border px-5 py-3 flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={pdfTitle}
-              onChange={(e) => setPdfTitle(e.target.value)}
-              placeholder="Filename"
-              className="flex-1 min-w-0 h-8 rounded-md border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            <span className="text-sm text-muted-foreground shrink-0">.pdf</span>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={handleReset}>
-              Start over
-            </Button>
-          </div>
-          <Button
-            variant="default"
-            size="lg"
-            className="w-full gap-2 h-11 text-base"
-            onClick={handlePdfDownload}
-            disabled={!pdfBlob}
-          >
-            <DownloadIcon />
-            Download PDF
-          </Button>
-        </div>
-        {pdfViewerBody}
-        {pdfState === "done" && (
-          <FeedbackWidget blocks={blocks} sourceHtml={sourceHtml} inputSource={inputSource} />
-        )}
-      </div>
-    );
-  }
-
-  // ---- Standard mode: blocks preview with PDF tab ----
   return (
-    <div className="animate-slideUp rounded-2xl overflow-clip ring-1 ring-border shadow-lg scroll-mt-16" ref={containerRef}>
-      {/* Sticky header */}
-      <div className="sticky top-14 z-10 bg-card border-b border-border">
-        {/* Tab bar — only shown when PDF tab is available */}
-        {showPdfTab && (
-          <div className="flex items-center justify-between px-5 pt-3 pb-0">
-            <div className="flex gap-0">
-              <button
-                onClick={handleSwitchToBlocks}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                  !showingPdf
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Copy
-              </button>
-              <button
-                onClick={handleSwitchToPdf}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                  showingPdf
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                PDF
-              </button>
-            </div>
-            {!showingPdf && (
-              <Button variant="outline" size="sm" onClick={handleReset}>
-                Start over
-              </Button>
-            )}
-          </div>
-        )}
-
-        {/* Action bar — contextual to active tab */}
-        <div className="px-5 py-3">
+    <div className="result" ref={containerRef}>
+      <div className="result-bar brand-block">
+        <h2 aria-live="polite">{heading}</h2>
+        <div className="result-actions">
           {showingPdf ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={pdfTitle}
-                  onChange={(e) => setPdfTitle(e.target.value)}
-                  placeholder="Filename"
-                  className="flex-1 min-w-0 h-8 rounded-md border border-border bg-background px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-                <span className="text-sm text-muted-foreground shrink-0">.pdf</span>
-                <Button variant="outline" size="sm" className="shrink-0" onClick={handleReset}>
-                  Start over
-                </Button>
-              </div>
-              <Button
-                variant="default"
-                size="lg"
-                className="w-full gap-2 h-11 text-base"
-                onClick={handlePdfDownload}
-                disabled={!pdfBlob}
-              >
-                <DownloadIcon />
-                Download PDF
-              </Button>
+            <div className="group">
+              <label className="file-name">
+                <span className="sr-only">File name</span>
+                <input type="text" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} />
+                .pdf
+              </label>
+              <button type="button" className="btn" onClick={handlePdfDownload} disabled={!pdfBlob}>Download</button>
             </div>
-          ) : !formatSlug ? (
-            <div className="flex gap-2">
+          ) : destination && formatSlug ? (
+            <button type="button" className="btn" onClick={handleCopy}>
+              <LogoIcon src={FORMATS[formatSlug].logo} alt="" size={20} shape="bare" />
+              Copy for {destination}
+            </button>
+          ) : (
+            <div className="group">
               {FORMAT_LOGOS.map(({ key, logo }) => (
-                <Button
-                  key={key}
-                  variant={copiedFormat === key ? "success" : "outline"}
-                  size="lg"
-                  className="flex-1 gap-2 h-11"
-                  onClick={() => handleCopyFormat(key)}
-                >
-                  {copiedFormat === key ? (
-                    <>
-                      <CheckIcon />
-                      <span className="hidden sm:inline">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <LogoIcon src={logo} alt="" size={18} shape="bare" />
-                      <span className="hidden sm:inline">{FORMATS[key].label === "Markdown" ? "Obsidian" : FORMATS[key].label}</span>
-                    </>
-                  )}
-                </Button>
+                <button type="button" key={key} className="btn" onClick={() => handleCopyFormat(key)} aria-label={`Copy for ${PASTE_DESTINATIONS[key]}`}>
+                  <LogoIcon src={logo} alt="" size={20} shape="bare" />
+                  {PASTE_DESTINATIONS[key]}
+                </button>
               ))}
             </div>
-          ) : (
-            <div className="flex items-center gap-2">
-            <Button
-              variant={
-                copyFeedback?.status === "success" ? "success"
-                  : copyFeedback?.status === "failed" ? "destructive"
-                  : "default"
-              }
-              size="lg"
-              className="flex-1 gap-2.5 h-11 text-base"
-              onClick={handleCopy}
-              aria-live="polite"
-            >
-              {copyFeedback?.status === "success" ? (
-                <>
-                  <CheckIcon />
-                  Now paste in {PASTE_DESTINATIONS[formatSlug]}
-                </>
-              ) : copyFeedback?.status === "partial" ? (
-                <>
-                  <WarnIcon />
-                  {copyFeedback.message}
-                </>
-              ) : copyFeedback?.status === "failed" ? (
-                <>
-                  <XIcon />
-                  Copy failed. Nothing was copied.
-                </>
-              ) : (
-                <>
-                  <LogoIcon
-                    src={orderedLogos[0].logo}
-                    alt=""
-                    size={20}
-                    shape="bare"
-                  />
-                  Copy to {FORMATS[orderedLogos[0].key].label}
-                </>
-              )}
-            </Button>
-            {!showPdfTab && (
-              <Button variant="outline" size="lg" className="shrink-0 h-11" onClick={handleReset}>
-                Start over
-              </Button>
-            )}
-            </div>
           )}
+          {!formatSlug && (
+            <button type="button" className="btn-plain" onClick={showingPdf ? handleSwitchToBlocks : handleSwitchToPdf}>
+              {showingPdf ? "Copy instead" : "Save as PDF"}
+            </button>
+          )}
+          <button type="button" className="btn-plain" onClick={handleReset}>Start over</button>
         </div>
       </div>
 
-      {/* Body: blocks or PDF */}
-      {showingPdf ? (
-        pdfViewerBody
+      {!showingPdf ? (
+        <div className="result-body"><NotionSeshPreview blocks={blocks} /></div>
+      ) : pdfState === "done" && pdfBlobUrl ? (
+        <div className="result-body flush"><iframe src={`${pdfBlobUrl}#toolbar=0`} title="PDF preview" /></div>
       ) : (
-        <PdfPreviewShell>
-          <NotionSeshPreview blocks={blocks} />
-        </PdfPreviewShell>
+        <div className="result-body">
+          {pdfState === "error" && (
+            <>
+              <p>{pdfError}</p>
+              <button type="button" className="btn-plain" onClick={() => { setPdfState("idle"); generatePdf(); }}>Try again</button>
+            </>
+          )}
+        </div>
       )}
-      <div className="flex flex-col sm:flex-row items-center sm:justify-between px-5">
+
+      <div className="result-foot">
         <FeedbackWidget blocks={blocks} sourceHtml={sourceHtml} inputSource={inputSource} />
         {!showingPdf && (
-          <button
-            onClick={handleShare}
-            disabled={shareState === "sharing"}
-            className="flex items-center gap-1.5 px-2 py-1.5 mb-3 sm:mb-0 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            {shareState === "shared" ? (
-              <>
-                <CheckIcon />
-                Link copied!
-              </>
-            ) : shareState === "sharing" ? (
-              <>
-                <SpinnerIcon size={14} />
-                Sharing...
-              </>
-            ) : (
-              <>
-                <ShareIcon />
-                Share with formatting
-              </>
-            )}
+          <button type="button" className="btn-plain" onClick={handleShare} disabled={shareState === "sharing"} aria-live="polite">
+            {shareState === "shared" ? "Link copied. It works for 7 days." : shareState === "sharing" ? "Creating a link…" : "Share as a link"}
           </button>
         )}
       </div>

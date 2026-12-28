@@ -41,7 +41,6 @@ const clipboard = [
   `import {
   ensureMathJaxSvg, normalizeTableCellRichText, getHtmlRenderLatex,
   collectMathRequests, stripSvgMarkup, timeoutPromise, dataUrlFromBlob,
-  scaleCssLength, clamp,
 } from "./mathRender";`,
   section(html, "const ROOT_STYLE =", "let mathJaxLoadPromise =").replace(/^const MATHJAX_BUNDLE_PATH = .*\n/m, ""),
   section(html, "function escapeHtml(", "function isRichTextArray("),

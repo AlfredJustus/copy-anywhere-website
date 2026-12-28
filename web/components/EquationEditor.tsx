@@ -4,22 +4,12 @@
 
 import { useState, useRef } from "react";
 import { MathLiveField } from "@/components/MathLiveField";
-import { LogoIcon } from "@/components/LogoIcon";
-import { Button } from "@/components/ui/button";
 import { BlockFactory } from "@/lib/parity/blockFactory";
 import { buildNotionPayload, blocksToMarkdown, getBlockData } from "@/lib/parity/serialize";
 import { buildClipboardHtmlFromBlocks } from "@/lib/parity/htmlClipboard";
-import { FORMATS, PASTE_DESTINATIONS, type FormatSlug } from "@/lib/config/models";
-import { CheckIcon } from "@/components/ui/icons";
+import { PASTE_DESTINATIONS, type FormatSlug } from "@/lib/config/models";
 
 const sanitizeLatex = (s: string) => s;
-
-const FORMAT_LOGOS: { key: FormatSlug; logo: string }[] = [
-  { key: "notion", logo: FORMATS.notion.logo },
-  { key: "markdown", logo: FORMATS.markdown.logo },
-  { key: "google-docs", logo: FORMATS["google-docs"].logo },
-];
-
 
 interface EquationEditorProps {
   formatSlug?: FormatSlug;
@@ -108,95 +98,21 @@ export function EquationEditor({ formatSlug }: EquationEditorProps) {
     } catch { /* */ }
   };
 
-  const orderedLogos = formatSlug && formatSlug !== "pdf"
-    ? FORMAT_LOGOS.filter((l) => l.key === formatSlug)
-    : FORMAT_LOGOS;
+  const destination = formatSlug && PASTE_DESTINATIONS[formatSlug];
+  const empty = !latex.trim();
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* MathLive editor */}
+    <div>
       <div ref={editorRef}>
-        <MathLiveField
-          value={latex}
-          onChange={setLatex}
-          className="equation-editor-wrap"
-        />
+        <MathLiveField value={latex} onChange={setLatex} className="equation-editor-wrap" />
       </div>
-
-      {/* Copy buttons */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        {/* Copy LaTeX */}
-        <Button
-          variant={copiedLatex ? "success" : "default"}
-          size="lg"
-          className="flex-1 gap-2 h-11 text-base"
-          onClick={handleCopyLatex}
-          disabled={!latex.trim()}
-          aria-live="polite"
-        >
-          {copiedLatex ? (
-            <>
-              <CheckIcon />
-              Copied!
-            </>
-          ) : (
-            <>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-              Copy LaTeX
-            </>
-          )}
-        </Button>
-
-        {/* Copy Anywhere / Copy to Format */}
-        <Button
-          variant={copiedAnywhere ? "success" : "outline"}
-          size="lg"
-          className="flex-1 gap-2.5 h-11 text-base"
-          onClick={handleCopyAnywhere}
-          disabled={!latex.trim()}
-          aria-live="polite"
-        >
-          {copiedAnywhere ? (
-            <>
-              <CheckIcon />
-              {formatSlug && PASTE_DESTINATIONS[formatSlug]
-                ? `Now paste in ${PASTE_DESTINATIONS[formatSlug]}`
-                : "Now paste Anywhere"}
-            </>
-          ) : (
-            <>
-              {orderedLogos.length === 1 ? (
-                <>
-                  <LogoIcon
-                    src={orderedLogos[0].logo}
-                    alt=""
-                    size={20}
-                    shape="bare"
-                  />
-                  Copy to {FORMATS[orderedLogos[0].key].label}
-                </>
-              ) : (
-                <>
-                  Copy Anywhere
-                  <span className="flex items-center -space-x-1">
-                    {orderedLogos.map(({ key, logo }) => (
-                      <LogoIcon
-                        key={key}
-                        src={logo}
-                        alt=""
-                        size={20}
-                        shape="bare"
-                      />
-                    ))}
-                  </span>
-                </>
-              )}
-            </>
-          )}
-        </Button>
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <button type="button" className="btn btn-brand" onClick={handleCopyAnywhere} disabled={empty} aria-live="polite">
+          {copiedAnywhere ? `Copied. Now paste it${destination ? ` in ${destination}` : ""}.` : destination ? `Copy for ${destination}` : "Copy equation"}
+        </button>
+        <button type="button" className="btn-plain" onClick={handleCopyLatex} disabled={empty} aria-live="polite">
+          {copiedLatex ? "LaTeX copied" : "Copy LaTeX"}
+        </button>
       </div>
     </div>
   );

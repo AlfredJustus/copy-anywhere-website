@@ -39,7 +39,7 @@ async function checkPaste(route, viewport, buttons) {
     clipboardData.setData("text/html", html);
     document.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   }, input);
-  const preview = page.locator(".notionsesh-preview");
+  const preview = page.locator(".result .notionsesh-preview");
   await preview.waitFor();
   assert.deepEqual(await preview.locator(".ob-num").allInnerTexts(), ["3.", "4.", "☑"]);
   assert.equal(await preview.locator("u").innerText(), "Check");
@@ -57,12 +57,12 @@ async function checkPaste(route, viewport, buttons) {
     assert.equal(data["text/plain"], md);
     assert.ok(md.includes("$x^2$") && md.includes("4. Final") && md.includes("[x] Done"));
     assert.ok(md.includes("if True:\n    print(2)"));
-    if (button === "Notion") {
+    if (button === "Copy for Notion") {
       const { blocks } = JSON.parse(data["text/_notion-blocks-v3-production"]);
       const types = blocks.map(b => b.blockSubtree.block[b.blockId].value.type);
       assert.ok(types.includes("to_do") && types.includes("table"));
     }
-    if (button === "Google Docs") {
+    if (button === "Copy for Google Docs") {
       const rich = data["text/html"];
       assert.match(rich, /<table/);
       assert.match(rich, /<s>removed<\/s>/);
@@ -75,8 +75,8 @@ async function checkPaste(route, viewport, buttons) {
 }
 
 try {
-  await checkPaste("/", { width: 1280, height: 900 }, ["Obsidian", "Notion", "Google Docs"]);
-  await checkPaste("/convert/chatgpt/markdown", { width: 390, height: 844 }, ["Copy to Markdown"]);
+  await checkPaste("/", { width: 1280, height: 900 }, ["Copy for Obsidian", "Copy for Notion", "Copy for Google Docs"]);
+  await checkPaste("/convert/chatgpt/markdown", { width: 390, height: 844 }, ["Copy for Obsidian"]);
 } finally {
   await browser.close();
 }

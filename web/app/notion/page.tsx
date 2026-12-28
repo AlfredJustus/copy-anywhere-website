@@ -10,8 +10,8 @@ export default function NotionPage() {
   return (
     <FormatLandingPage
       formatSlug="notion"
-      displayName={f.label}
-      logo={f.logo}
+      title="Paste into Notion with the formatting intact"
+      lead="Equations, tables and code arrive as real Notion blocks."
       canonicalPath="/notion"
       howTo={{
         name: "How to paste anything into Notion with formatting",
@@ -19,15 +19,14 @@ export default function NotionPage() {
         steps: [
           { name: "Copy your content", text: "Select and copy content from any website, AI chat, PDF, or image." },
           { name: "Paste into Copy Anywhere", text: "Paste or drop your content into the converter on this page." },
-          { name: "Copy to Notion", text: "Click the 'Copy to Notion' button to copy the formatted blocks." },
+          { name: "Copy to Notion", text: "Click 'Copy for Notion'." },
           { name: "Paste into Notion", text: "Press Cmd+V (or Ctrl+V) in Notion. Your content appears with all formatting intact." },
         ],
       }}
-      headerDescription={`Paste from any website, drop a PDF, or drop an image. Math, code, and tables land perfectly in ${f.label}.`}
       faqItems={[
         {
           q: "How do I paste into Notion and keep my formatting?",
-          a: "Copy your content with Copy Anywhere, then press Cmd+V (or Ctrl+V) in Notion. Blocks, equations, code, and tables all transfer as native Notion blocks — no manual cleanup needed.",
+          a: "Copy your content with Copy Anywhere, then press Cmd+V (or Ctrl+V) in Notion. Blocks, equations, code, and tables all transfer as native Notion blocks.",
         },
         {
           q: "Does this work with LaTeX equations?",
@@ -35,7 +34,7 @@ export default function NotionPage() {
         },
         {
           q: "Can I convert a PDF or screenshot into Notion blocks?",
-          a: "Yes. Drop a PDF or image file and it's OCR'd using AI. Tables, math, and code blocks are all preserved in the resulting Notion blocks.",
+          a: "Yes. Drop a PDF or image file and it's read automatically. Tables, math, and code blocks are all preserved in the resulting Notion blocks.",
         },
         {
           q: "What AI chats can I copy to Notion?",

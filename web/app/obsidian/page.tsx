@@ -10,8 +10,8 @@ export default function ObsidianPage() {
   return (
     <FormatLandingPage
       formatSlug="markdown"
-      displayName="Obsidian"
-      logo={f.logo}
+      title="Paste into Obsidian with the formatting intact"
+      lead="You get clean Markdown, with equations, tables and code."
       canonicalPath="/obsidian"
       howTo={{
         name: "How to paste anything into Obsidian with formatting",
@@ -19,11 +19,10 @@ export default function ObsidianPage() {
         steps: [
           { name: "Copy your content", text: "Select and copy content from any website, AI chat, PDF, or image." },
           { name: "Paste into Copy Anywhere", text: "Paste or drop your content into the converter on this page." },
-          { name: "Copy the Markdown", text: "Click the copy button to copy the formatted Markdown output." },
+          { name: "Copy the Markdown", text: "Click 'Copy for Obsidian'." },
           { name: "Paste into Obsidian", text: "Press Cmd+V (or Ctrl+V) in Obsidian. Your content appears with all formatting intact." },
         ],
       }}
-      headerDescription="Paste from any website, drop a PDF, or drop an image. Math, code, and tables land perfectly as clean Markdown."
       faqItems={[
         {
           q: "How do I get properly formatted Markdown from a website?",
@@ -35,7 +34,7 @@ export default function ObsidianPage() {
         },
         {
           q: "Can I convert a PDF to Markdown?",
-          a: "Yes. Drop a PDF file and it's OCR'd into clean Markdown with equations, tables, and code blocks intact.",
+          a: "Yes. Drop a PDF file and it's turned into clean Markdown with equations, tables, and code blocks intact.",
         },
         {
           q: "Does it handle nested lists and complex tables?",

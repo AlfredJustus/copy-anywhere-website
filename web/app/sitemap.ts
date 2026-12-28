@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { MODELS, FORMATS, SITE_URL } from "@/lib/config/models";
+import { MODELS, FORMATS, SITE_URL, SNIP_LISTING_URL } from "@/lib/config/models";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const modelSlugs = Object.keys(MODELS);
@@ -17,9 +17,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/pdf-download`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/equation`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/extension`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.9 },
+    ...(SNIP_LISTING_URL ? [{ url: `${SITE_URL}/snip`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.9 }] : []),
     { url: `${SITE_URL}/privacy`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/privacy/extensions`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
     { url: `${SITE_URL}/terms`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
   ];
+
+  const generalPages: MetadataRoute.Sitemap = ["/pdf", "/image", ...modelSlugs.map((model) => `/convert/${model}`)].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  }));
 
   const convertPages: MetadataRoute.Sitemap = modelSlugs.flatMap((model) =>
     formatSlugs.map((format) => ({
@@ -30,7 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))
   );
 
-  const pdfPages: MetadataRoute.Sitemap = formatSlugs.map((format) => ({
+  const pdfPages: MetadataRoute.Sitemap = formatSlugs.filter((format) => format !== "pdf").map((format) => ({
     url: `${SITE_URL}/pdf/${format}`,
     lastModified: new Date(),
     changeFrequency: "weekly" as const,
@@ -51,5 +60,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...convertPages, ...pdfPages, ...imagePages, ...equationPages];
+  return [...staticPages, ...generalPages, ...convertPages, ...pdfPages, ...imagePages, ...equationPages];
 }

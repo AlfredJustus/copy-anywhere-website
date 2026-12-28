@@ -22,11 +22,11 @@ No test framework is configured.
 
 ### App Router Structure
 
-- `/` — Home page with `UniversalTool` (paste, PDF upload, image upload)
+- `/` — Home page with `Converter` (paste, PDF upload, image upload)
 - `/tools` — Browse all converters
-- `/convert/[model]/[format]` — Model+format-specific converter (`ConverterApp`)
-- `/pdf/[format]` — PDF converter pages
-- `/image/[format]` — Image converter pages
+- `/convert/[model]` and `/convert/[model]/[format]` — Converter for one AI chat, for any or one destination
+- `/pdf` and `/pdf/[format]` — PDF converter pages
+- `/image` and `/image/[format]` — Image converter pages
 
 Dynamic routes use `generateStaticParams()` for SSG. Models: chatgpt, claude, gemini, grok, deepseek. Formats: notion, markdown, google-docs.
 
@@ -50,16 +50,16 @@ These files are **verbatim mirrors** of the Chrome extension's conversion logic.
 
 ### Key Components
 
-- **UniversalTool** — Main converter on home; handles all three input types with multi-format copy
-- **ConverterApp** — Simpler paste-only converter for format-specific pages
+- **Converter** — The converter on every page; `source` sets which input boxes show, `formatSlug` limits it to one destination
+- **ToolPage** — Shared layout for converter pages (tool, example, facts, FAQ, links); wording lives in `web/lib/pageContent.ts`
+- **ResultPreview** — Converted content with the copy, PDF, share and feedback actions
 - **NotionSeshPreview** — Rich block renderer (math, code, tables, nested lists)
-- **CopyActionBar** — Format-specific copy buttons with feedback
 
 All interactive components are `"use client"`.
 
 ### Styling
 
-Tailwind CSS v4 + shadcn/ui (base-nova style). Custom CSS variables and zone states (paste-zone, drop-zone) defined in `web/app/globals.css`. Uses CVA for component variants.
+Tailwind CSS v4 + shadcn/ui (base-nova style). Custom CSS variables and the site's component styles are defined in `web/app/globals.css`. Uses CVA for component variants.
 
 ### External Services
 

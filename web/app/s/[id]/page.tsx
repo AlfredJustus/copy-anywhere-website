@@ -54,17 +54,10 @@ export default async function SharePage({ params }: Props) {
   // Not found
   if (!share) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-20 flex flex-col items-center text-center gap-4">
-        <h1 className="text-2xl font-semibold">Share not found</h1>
-        <p className="text-muted-foreground text-sm">
-          This share link doesn&apos;t exist or has been removed.
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 mt-4 px-6 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity hover:opacity-90"
-        >
-          Try Copy Anywhere
-        </Link>
+      <main className="wrap page">
+        <h1>This link doesn’t work</h1>
+        <p className="lead">It may be mistyped, or the content was removed.</p>
+        <div className="mt-8"><Link href="/" className="btn btn-brand">Convert something yourself</Link></div>
       </main>
     );
   }
@@ -73,55 +66,20 @@ export default async function SharePage({ params }: Props) {
   const isExpired = new Date(share.expires_at) < new Date();
   if (isExpired) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-20 flex flex-col items-center text-center gap-4">
-        <h1 className="text-2xl font-semibold">This share has expired</h1>
-        <p className="text-muted-foreground text-sm">
-          Shared content expires after 7 days.
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 mt-4 px-6 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity hover:opacity-90"
-        >
-          Try Copy Anywhere yourself
-        </Link>
+      <main className="wrap page">
+        <h1>This link has expired</h1>
+        <p className="lead">Shared content is available for 7 days. Ask the sender for a new link.</p>
+        <div className="mt-8"><Link href="/" className="btn btn-brand">Convert something yourself</Link></div>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10 flex flex-col gap-6">
-      <header className="flex flex-col items-center text-center gap-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Shared via Copy Anywhere
-        </p>
-        {share.title && (
-          <h1 className="text-2xl font-semibold">{share.title}</h1>
-        )}
-        <p className="text-sm text-muted-foreground">
-          Math, code, and tables — ready to paste.
-        </p>
-      </header>
-
-      <SharePageClient
-        blocks={share.blocks_json}
-        title={share.title}
-      />
-
-      {/* CTA */}
-      <section className="text-center py-6 border-t border-border mt-2">
-        <p className="text-base font-semibold text-foreground">
-          Format your own content
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Paste from any website, drop a PDF, or drop an image. Math, code, and tables land perfectly.
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 mt-4 px-6 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold transition-opacity hover:opacity-90"
-        >
-          Try Copy Anywhere
-        </Link>
-      </section>
+    <main className="wrap page">
+      <h1>{share.title || "Shared notes"}</h1>
+      <p className="lead">Someone shared this with you. Copy it with its formatting.</p>
+      <div className="tool"><SharePageClient blocks={share.blocks_json} /></div>
+      <p className="note"><Link className="text-link" href="/">Convert something yourself</Link>. It’s free and needs no account.</p>
     </main>
   );
 }

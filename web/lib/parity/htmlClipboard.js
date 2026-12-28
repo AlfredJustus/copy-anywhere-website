@@ -2,7 +2,6 @@
 import {
   ensureMathJaxSvg, normalizeTableCellRichText, getHtmlRenderLatex,
   collectMathRequests, stripSvgMarkup, timeoutPromise, dataUrlFromBlob,
-  scaleCssLength, clamp,
 } from "./mathRender";
 
 const ROOT_STYLE =
@@ -30,8 +29,6 @@ const BLOCK_EQ_WRAP = 'text-align:center;margin:0.75em 0';
 const IMG_BLOCK = 'max-width:100%;height:auto';
 
 const INLINE_BASE_FONT_PX = 16;
-const INLINE_MIN_EM = 0.92;
-const INLINE_MAX_EM = 2.4;
 const INLINE_PAD_X = 4;
 const INLINE_PAD_TOP = 16;
 const INLINE_PAD_BOTTOM = 0;
@@ -234,19 +231,21 @@ function cropCanvasWithBounds(canvas, bounds, trimPadding) {
   return croppedCanvas;
 }
 
+/** `bottom` is where the cropped image ends, in pixels of the original canvas. */
 function cropInlineMathCanvas(canvas) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return canvas;
+  const bounds = ctx && getCanvasTrimBounds(ctx, canvas.width, canvas.height);
+  if (!bounds) return { canvas, bottom: canvas.height };
 
-  const bounds = getCanvasTrimBounds(ctx, canvas.width, canvas.height);
-  if (!bounds) return canvas;
-
-  return cropCanvasWithBounds(canvas, bounds, {
-    top: INLINE_TRIM_TOP_PX,
-    right: INLINE_TRIM_SIDE_PX,
-    bottom: INLINE_TRIM_BOTTOM_PX,
-    left: INLINE_TRIM_SIDE_PX
-  });
+  return {
+    canvas: cropCanvasWithBounds(canvas, bounds, {
+      top: INLINE_TRIM_TOP_PX,
+      right: INLINE_TRIM_SIDE_PX,
+      bottom: INLINE_TRIM_BOTTOM_PX,
+      left: INLINE_TRIM_SIDE_PX
+    }),
+    bottom: Math.min(canvas.height, bounds.bottom + 1 + INLINE_TRIM_BOTTOM_PX)
+  };
 }
 
 function cropBlockMathCanvas(canvas) {
@@ -279,13 +278,9 @@ async function canvasToDataUrl(canvas) {
 }
 
 function inlineMathStyleFromAsset(asset) {
-  const rasterHeight = Math.max(1, asset.rasterHeight || asset.height || asset.displayHeight || asset.contentHeight);
-  const rasterWidth = Math.max(1, asset.rasterWidth || asset.width || asset.displayWidth || asset.contentWidth);
-  const heightEm = clamp(rasterHeight / INLINE_BASE_FONT_PX, INLINE_MIN_EM, INLINE_MAX_EM);
-  const widthEm = heightEm * (rasterWidth / rasterHeight);
-  const verticalAlign = asset.inlineBaselineOffsetEm
-    ? `${asset.inlineBaselineOffsetEm.toFixed(3)}em`
-    : `-${clamp(0.22 + Math.max(0, heightEm - 1) * 0.22, 0.22, 0.5).toFixed(3)}em`;
+  // No minimum or maximum: resizing one equation would give it a different font size than the text.
+  const heightEm = asset.rasterHeight / INLINE_BASE_FONT_PX;
+  const widthEm = asset.rasterWidth / INLINE_BASE_FONT_PX;
 
   return [
     'display:inline-block',
@@ -293,7 +288,7 @@ function inlineMathStyleFromAsset(asset) {
     `width:${widthEm.toFixed(3)}em`,
     'max-width:none',
     'overflow:visible',
-    `vertical-align:${verticalAlign}`,
+    `vertical-align:${asset.inlineBaselineOffsetEm.toFixed(3)}em`,
     'margin:0 0.08em',
     'object-fit:contain',
     'line-height:0'
@@ -389,7 +384,6 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
     }
 
     container.style.color = '#000000';
-    const computedVerticalAlign = getComputedStyle(container).verticalAlign || container.style.verticalAlign || '';
     const rect = container.getBoundingClientRect();
     const contentWidth = Math.max(1, Math.ceil(rect.width));
     const contentHeight = Math.max(1, Math.ceil(rect.height));
@@ -399,16 +393,26 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
         BLOCK_EQ_CONTENT_SCALE
       : 1;
 
-    const displayWidth = Math.max(1, Math.round(contentWidth * displayScale));
-    const displayHeight = Math.max(1, Math.round(contentHeight * displayScale));
+    // The container is an inline element, so its height is one line of text whatever the formula is.
+    // Size inline math from MathJax's viewBox instead: 1000 units are 1em and y = 0 is the baseline.
+    const viewBox = svgEl.viewBox?.baseVal;
+    const inlineBox = !displayMode && viewBox?.width > 0 && viewBox?.height > 0 ? viewBox : null;
+    const pxPerUnit = INLINE_BASE_FONT_PX / 1000;
+    const displayWidth = inlineBox
+      ? inlineBox.width * pxPerUnit
+      : Math.max(1, Math.round(contentWidth * displayScale));
+    const displayHeight = inlineBox
+      ? inlineBox.height * pxPerUnit
+      : Math.max(1, Math.round(contentHeight * displayScale));
     const padX = INLINE_PAD_X;
     const padTop = displayMode ? BLOCK_PAD_TOP : INLINE_PAD_TOP;
     const padBottom = displayMode ? BLOCK_PAD_BOTTOM : INLINE_PAD_BOTTOM;
     const rasterScale = displayMode ? BLOCK_RASTER_SCALE : INLINE_RASTER_SCALE;
 
     const clonedSvg = stripSvgMarkup(svgEl);
-    const serializedWidth = Math.max(1, contentWidth);
-    const serializedHeight = Math.max(1, contentHeight);
+    // Any size with the right proportions works for inline math. A large one avoids rounding.
+    const serializedWidth = inlineBox ? inlineBox.width / 10 : Math.max(1, contentWidth);
+    const serializedHeight = inlineBox ? inlineBox.height / 10 : Math.max(1, contentHeight);
     clonedSvg.setAttribute('width', String(serializedWidth));
     clonedSvg.setAttribute('height', String(serializedHeight));
     if (!clonedSvg.getAttribute('viewBox')) {
@@ -421,6 +425,7 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
       : displayWidth + padX * 2;
     const rasterHeight = displayHeight + padTop + padBottom;
     let dataUrl;
+    let inlineBaselineOffsetEm = null;
     let finalLogicalWidth = rasterWidth;
     let finalLogicalHeight = rasterHeight;
     let finalBitmapWidth = Math.max(1, Math.ceil(rasterWidth * rasterScale));
@@ -440,7 +445,9 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
       inlineCtx.scale(rasterScale, rasterScale);
       inlineCtx.drawImage(source, padX, padTop, displayWidth, displayHeight);
 
-      const croppedCanvas = cropInlineMathCanvas(inlineCanvas);
+      const { canvas: croppedCanvas, bottom } = cropInlineMathCanvas(inlineCanvas);
+      const baseline = padTop + (inlineBox ? -inlineBox.y * pxPerUnit : displayHeight);
+      inlineBaselineOffsetEm = (baseline - bottom / rasterScale) / INLINE_BASE_FONT_PX;
       finalBitmapWidth = croppedCanvas.width;
       finalBitmapHeight = croppedCanvas.height;
       finalLogicalWidth = croppedCanvas.width / rasterScale;
@@ -466,19 +473,6 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
       finalLogicalWidth = croppedCanvas.width / rasterScale;
       finalLogicalHeight = croppedCanvas.height / rasterScale;
       dataUrl = await canvasToDataUrl(croppedCanvas);
-    }
-
-    let inlineBaselineOffsetEm = null;
-    if (!displayMode) {
-      const scaledVerticalAlign = computedVerticalAlign
-        ? scaleCssLength(computedVerticalAlign, displayScale)
-        : null;
-      if (scaledVerticalAlign && /^-?\d*\.?\d+em$/i.test(scaledVerticalAlign)) {
-        inlineBaselineOffsetEm = clamp(parseFloat(scaledVerticalAlign), -0.42, -0.22);
-      } else {
-        const fallbackPx = 4.5;
-        inlineBaselineOffsetEm = -(fallbackPx / INLINE_BASE_FONT_PX);
-      }
     }
 
     return {

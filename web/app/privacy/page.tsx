@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Privacy Policy – Copy Anywhere",
@@ -33,7 +34,7 @@ function Bullet({
 }) {
   return (
     <li className="flex gap-3 items-start">
-      <span className="mt-[9px] size-[5px] min-w-[5px] rounded-full bg-[var(--accent)]" />
+      <span className="mt-[10px] size-[5px] min-w-[5px] rounded-full bg-current" />
       <span>
         <strong className="font-semibold">{label}</strong> — {children}
       </span>
@@ -43,24 +44,31 @@ function Bullet({
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10 flex flex-col gap-10">
+    <main className="wrap page"><div className="legal flex max-w-[68ch] flex-col gap-10">
       {/* Title block */}
       <div className="flex flex-col gap-2">
-        <h1 className="page-title text-3xl sm:text-4xl">
+        <h1>
           Privacy Policy
         </h1>
         <p className="text-sm text-muted-foreground">
           Last updated: 1 April 2026
         </p>
-        <p className="text-[15px] leading-relaxed text-muted-foreground mt-1">
+        <p className="mt-1">
           Copy Anywhere converts content between formats for Notion, Markdown,
           Google Docs, and PDF. This policy explains what data we process, why,
           and your rights.
         </p>
+        <p>
+          The Chrome extensions have{" "}
+          <Link href="/privacy/extensions" className="underline underline-offset-2">
+            their own policy
+          </Link>
+          .
+        </p>
       </div>
 
       {/* TLDR card */}
-      <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-card flex flex-col gap-2">
+      <div className="rounded-xl bg-muted px-6 py-5 flex flex-col gap-2">
         <p className="text-sm font-semibold">The short version</p>
         <p className="text-sm text-muted-foreground leading-relaxed">
           We don&apos;t have accounts and don&apos;t store your content. Most
@@ -72,11 +80,11 @@ export default function PrivacyPage() {
       {/* Sections */}
       <div className="flex flex-col gap-8">
         <Section title="Content you provide">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             When you paste text, drop a PDF, upload an image, or enter a Notion
             URL, your content is processed as follows:
           </p>
-          <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
+          <ul className="flex flex-col gap-2.5">
             <Bullet label="Pasted text and clipboard data">
               processed entirely in your browser. Nothing is sent to our
               servers.
@@ -94,20 +102,18 @@ export default function PrivacyPage() {
               publicly available content.
             </Bullet>
           </ul>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             All conversion output remains in your browser until you explicitly
             copy or download it.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Cookies">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             We use a single first-party cookie:
           </p>
-          <div className="rounded-xl border border-border overflow-hidden text-sm">
-            <div className="grid grid-cols-[auto_1fr_auto] bg-[var(--bg)] font-semibold">
+          <div className="border border-border overflow-x-auto text-[15px]">
+            <div className="grid grid-cols-[7.5rem_1fr_5.5rem] font-semibold">
               <span className="px-4 py-2.5 border-b border-r border-border">
                 Name
               </span>
@@ -118,9 +124,9 @@ export default function PrivacyPage() {
                 Duration
               </span>
             </div>
-            <div className="grid grid-cols-[auto_1fr_auto] border-b border-border">
+            <div className="grid grid-cols-[7.5rem_1fr_5.5rem] border-b border-border">
               <span className="px-4 py-2.5 border-r border-border">
-                <code className="text-xs bg-[var(--accent-light)] rounded px-1.5 py-0.5">
+                <code className="text-sm bg-muted rounded px-1.5 py-0.5">
                   device_id
                 </code>
               </span>
@@ -129,9 +135,9 @@ export default function PrivacyPage() {
               </span>
               <span className="px-4 py-2.5 text-muted-foreground">1 year</span>
             </div>
-            <div className="grid grid-cols-[auto_1fr_auto]">
+            <div className="grid grid-cols-[7.5rem_1fr_5.5rem]">
               <span className="px-4 py-2.5 border-r border-border">
-                <code className="text-xs bg-[var(--accent-light)] rounded px-1.5 py-0.5">
+                <code className="text-sm bg-muted rounded px-1.5 py-0.5">
                   _ga / _ga_*
                 </code>
               </span>
@@ -141,16 +147,14 @@ export default function PrivacyPage() {
               <span className="px-4 py-2.5 text-muted-foreground">2 years</span>
             </div>
           </div>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             This cookie contains a random identifier. It is not used for
             tracking or advertising and is not shared with third parties.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Analytics">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             We use <strong className="font-semibold text-foreground">Google Analytics</strong> to
             understand how visitors use the site (page views, scrolls, outbound
             clicks). Analytics cookies are only set after you give consent via
@@ -158,20 +162,18 @@ export default function PrivacyPage() {
             your browser cookies — analytics tracking will stop until you
             consent again.
           </p>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             We also use <strong className="font-semibold text-foreground">Vercel Analytics</strong> for
             aggregated performance metrics. Vercel Analytics does not use
             cookies and does not collect personally identifiable information.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Third-party services">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             The following services receive limited data during normal operation:
           </p>
-          <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
+          <ul className="flex flex-col gap-2.5">
             <Bullet label="Supabase">
               receives page images from uploaded PDFs and images for OCR
               processing.
@@ -218,14 +220,12 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Feedback">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             After converting content, you may optionally rate the result using
             the thumbs-up or thumbs-down buttons.
           </p>
-          <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
+          <ul className="flex flex-col gap-2.5">
             <Bullet label="Thumbs up">
               we log the rating, the page URL, and your browser&apos;s user agent
               string. No content data is collected.
@@ -237,7 +237,7 @@ export default function PrivacyPage() {
               allows us to reproduce and fix the issue.
             </Bullet>
           </ul>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             Feedback is submitted only when you explicitly click the feedback
             buttons — it is never collected passively. Feedback data is stored in
             our database (Supabase) and used solely for improving conversion
@@ -245,29 +245,25 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Data retention">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             We do not store your content. Uploaded files and conversion results
             exist only in your browser session. The rate-limit counter associated
             with your{" "}
-            <code className="text-xs bg-[var(--accent-light)] rounded px-1.5 py-0.5">
+            <code className="text-sm bg-muted rounded px-1.5 py-0.5">
               device_id
             </code>{" "}
             cookie resets daily and is held in server memory, not a database.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Your rights">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             Under the GDPR and other applicable data protection laws, you have
             the right to access, rectify, erase, restrict, or port your personal
             data, and to object to its processing. Because we do not store
             personal data beyond the{" "}
-            <code className="text-xs bg-[var(--accent-light)] rounded px-1.5 py-0.5">
+            <code className="text-sm bg-muted rounded px-1.5 py-0.5">
               device_id
             </code>{" "}
             cookie, exercising most of these rights is as simple as clearing your
@@ -276,29 +272,23 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Children&apos;s privacy">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             Copy Anywhere is not directed at children under 16. We do not
             knowingly collect personal data from children.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Changes to this policy">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             We may update this policy from time to time. Material changes will be
             noted by updating the &quot;Last updated&quot; date at the top of
             this page.
           </p>
         </Section>
 
-        <hr className="border-border opacity-60" />
-
         <Section title="Contact">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p>
             For privacy-related questions, reach us at{" "}
             <span className="text-[var(--accent)]">
               info(at)copy-anywhere.com
@@ -307,6 +297,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </div>
-    </main>
+    </div></main>
   );
 }

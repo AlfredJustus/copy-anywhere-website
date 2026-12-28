@@ -26,9 +26,9 @@ function Section({
 
 export default function TermsPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10 flex flex-col gap-8">
+    <main className="wrap page"><div className="legal flex max-w-[68ch] flex-col gap-8">
       <header>
-        <h1 className="page-title text-3xl">
+        <h1>
           Terms of Service
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -36,7 +36,7 @@ export default function TermsPage() {
         </p>
       </header>
 
-      <div className="flex flex-col gap-8 text-sm leading-relaxed text-muted-foreground">
+      <div className="flex flex-col gap-8">
         <Section title="1. Acceptance of Terms">
           <p>
             By accessing or using Copy Anywhere (&ldquo;the Service&rdquo;), you
@@ -141,6 +141,6 @@ export default function TermsPage() {
           </p>
         </Section>
       </div>
-    </main>
+    </div></main>
   );
 }
