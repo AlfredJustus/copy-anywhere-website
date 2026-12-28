@@ -1,49 +1,46 @@
-# Parser Parity — Sync Guide
+# Sync the clipboard parser
 
-The `lib/parity/` directory contains browser-safe TypeScript mirrors of conversion logic from the Chrome extension (`copy-anywhere-main`). These files should stay as close to verbatim copies as possible so that updating the parser is a mechanical process.
+Run these commands from `web/`. The default source is the sibling checkout
+`../../Chrome Extensions/copy-anywhere-main`. Set `COPY_ANYWHERE_EXTENSION` to
+the absolute path of another checkout when needed. Sync reads the current
+working tree, including any local edits.
 
-## File Mapping
+```sh
+npm run sync:parser
+npm run sync:parser -- --check
+npm run build
+```
 
-| Website file | Extension source | Notes |
-|---|---|---|
-| `htmlParser.ts` | `content.js` (lines ~1226–1810, `parseHtmlToBlocks`) | `globalThis.NF.*` helpers inlined as local functions |
-| `blockFactory.ts` | `utils/blockFactory.js` | `globalThis.NF` dependency removed; inline fallbacks |
-| `serialize.ts` | `content.js` (serialization section: `getBlockData`, `blocksToMarkdown`, `buildNotionPayload`) | Direct port, no environment-specific changes |
-| `htmlClipboard.ts` | `utils/html-clipboard.js` | `chrome.runtime.getURL` replaced with CDN `<script>` loader for MathJax |
+Commit the generated files with the website. Building and serving the site only
+requires this repo. The check compares the generated code without writing and
+fails if the mirror is stale. If a source boundary changes, update the named
+sections in `scripts/sync-parser.mjs` before regenerating. Generation trims
+trailing whitespace and removes the unused `_` binding in catch clauses.
 
-## How to Sync
+| Generated file | Extension sources | Website adaptations |
+| --- | --- | --- |
+| `htmlParser.js` | `utils/tex-commands.js`, `math-utils.js`, `math-dom.js`, `html-parser.js` | The classic scripts share a module-local namespace. Only the HTML parser is exported. |
+| `clipboardSerialize.js` | Table normalization, numbering, block access, Markdown and Notion helpers in `content.js` | Imports UUID and rich text helpers from the website's `blockFactory.ts`. |
+| `htmlClipboard.js` | `utils/html-clipboard.js` | Imports the existing MathJax CDN loader and common PDF/Docs helpers from `mathRender.ts`. Exposes the list marker formatter for preview. |
 
-When the parser is updated in the extension:
+The browser converter receives pasted HTML. It cannot read the original page's
+live selection, styles or shadow roots. Clipboard event handling stays in the
+extension. The website's plain Markdown and OCR input path (`blockFactory.ts`)
+and LaTeX export (`serialize.ts`) remain separate.
 
-1. Copy the updated function(s) from the extension source.
-2. Apply the documented minimal adaptations (listed below).
-3. Add TypeScript type annotations (parameters + return types at minimum; `any` is acceptable for block structures).
-4. Test with a paste in the web converter.
+## Exercise the converter
 
-## Adaptation Points
+With Chrome installed, install the extension test dependencies once and start
+the local production build.
 
-These are the **only** intentional deviations from the extension source. Everything else should be verbatim.
+```sh
+npm --prefix "${COPY_ANYWHERE_EXTENSION:-../../Chrome Extensions/copy-anywhere-main}/tests/parser" ci
+npm run start -- --hostname 127.0.0.1 --port 3000
+```
 
-### htmlParser.ts
-- `globalThis.NF.isMathElement` → local `isMathElement` function
-- `globalThis.NF.extractLatexFromMathElement` → local `extractLatexFromMathElement` function
-- Other `NF.*` utilities → inlined at the top of the file
-
-### blockFactory.ts
-- `globalThis.NF.cleanLatexMatrix` → local no-op stub (`const cleanLatexMatrix = (s: string) => s`)
-
-### serialize.ts
-- No environment-specific changes. Direct port.
-
-### htmlParser.ts (additional)
-- `tryDecodeURI` helper added before `extractLatexFromMathElement` — identical to the one in `utils/math-dom.js`. Wraps all `data-latex` attribute reads to decode URL-encoded LaTeX written by `htmlClipboard.ts`.
-
-### htmlClipboard.ts
-- `chrome.runtime.getURL(MATHJAX_BUNDLE_PATH)` → CDN script tag: `https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js`
-- `import(...)` dynamic import → `document.createElement('script')` with `onload`/`onerror`
-- `OffscreenCanvas` usage preserved (works in modern browsers)
-
-## Last Sync
-
-- **Date:** 2026-03-28
-- **Extension version:** 1.0.0 (Chrome Web Store)
+In another terminal, from `web/`, run `npm run test:parser`. Specify `PORT` if
+needed. The test loads the home and ChatGPT-to-Markdown pages in headless Chrome,
+injects a paste, checks preview content, clicks the copy buttons, and inspects
+the resulting Markdown, Notion and Google Docs data. It supplies the extension's
+local MathJax bundle and captures copy events without writing to the OS clipboard.
+Use the extension's own browser tests for native clipboard behavior.

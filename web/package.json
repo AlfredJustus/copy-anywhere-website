@@ -6,7 +6,9 @@
     "dev": "env -u TURBO_CACHE_DIR -u npm_config_devdir TURBO_CACHE_DIR=.next/cache/turbopack next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync:parser": "node scripts/sync-parser.mjs",
+    "test:parser": "node scripts/test-parser.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

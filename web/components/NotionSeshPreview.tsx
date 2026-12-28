@@ -6,7 +6,8 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import type { ReactNode } from "react";
 
-import { getBlockData } from "@/lib/parity/serialize";
+import { createListNumbering, getBlockData } from "@/lib/parity/serialize";
+import { getNumberedMarker } from "@/lib/parity/htmlClipboard";
 import { parseRichText } from "@/lib/parity/blockFactory";
 
 type Props = { blocks: any[] };
@@ -21,13 +22,12 @@ function renderSegment(segment: any, index: number) {
     const eq = annotations.find((a: any) => a[0] === "e");
     const latex = sanitizeLatex(eq?.[1] || "");
     if (!latex) return null;
-    let html = "";
     try {
-      html = katex.renderToString(latex, { displayMode: false, throwOnError: false, trust: true });
+      const html = katex.renderToString(latex, { displayMode: false, throwOnError: false });
+      return <span key={`eq-${index}`} className="ob-inline-math" dangerouslySetInnerHTML={{ __html: html }} />;
     } catch {
-      html = `$${latex}$`;
+      return <span key={`eq-${index}`}>{`$${latex}$`}</span>;
     }
-    return <span key={`eq-${index}`} className="ob-inline-math" dangerouslySetInnerHTML={{ __html: html }} />;
   }
 
   let node: ReactNode = text || "";
@@ -36,6 +36,8 @@ function renderSegment(segment: any, index: number) {
   if (ann.some((a: any) => a[0] === "c")) node = <code className="ob-rt-code">{node}</code>;
   if (ann.some((a: any) => a[0] === "b")) node = <strong className="ob-rt-bold">{node}</strong>;
   if (ann.some((a: any) => a[0] === "i")) node = <em className="ob-rt-italic">{node}</em>;
+  if (ann.some((a: any) => a[0] === "s")) node = <s>{node}</s>;
+  if (ann.some((a: any) => a[0] === "_")) node = <u>{node}</u>;
   if (link) {
     node = <a className="ob-inline-link" href={link} target="_blank" rel="noreferrer noopener">{node}</a>;
   }
@@ -58,43 +60,21 @@ function renderBlockEquation(latexRaw: string) {
   const latex = sanitizeLatex(latexRaw);
   if (!latex) return <span className="equation-placeholder">Add a TeX equation</span>;
   try {
-    const html = katex.renderToString(latex, { displayMode: true, throwOnError: false, trust: true });
+    const html = katex.renderToString(latex, { displayMode: true, throwOnError: false });
     return <div dangerouslySetInnerHTML={{ __html: html }} />;
   } catch {
     return <pre>{latex}</pre>;
   }
 }
 
-function toRomanNumeral(n: number): string {
-  const vals = [10, 9, 5, 4, 1];
-  const syms = ["x", "ix", "v", "iv", "i"];
-  let r = "";
-  for (let i = 0; i < vals.length; i++) {
-    while (n >= vals[i]) { r += syms[i]; n -= vals[i]; }
-  }
-  return r;
-}
-
-function getNumberedMarker(indent: number, counter: number): string {
-  if (indent === 0) return `${counter}.`;
-  if (indent === 1) return `${String.fromCharCode(96 + ((counter - 1) % 26 + 1))}.`;
-  return `${toRomanNumeral(counter)}.`;
-}
-
 function computeNumberedMarkers(blocks: any[]): Map<number, string> {
   const markers = new Map<number, string>();
-  const counters = [0, 0, 0];
-  for (let i = 0; i < blocks.length; i++) {
-    const data = getBlockData(blocks[i]);
-    if (data.type === "numbered_list") {
-      const indent = Math.min(data.indent || 0, 2);
-      for (let d = indent + 1; d < 3; d++) counters[d] = 0;
-      counters[indent]++;
-      markers.set(i, getNumberedMarker(indent, counters[indent]));
-    } else {
-      counters[0] = 0; counters[1] = 0; counters[2] = 0;
-    }
-  }
+  const nextNumber = createListNumbering();
+  blocks.forEach((block, index) => {
+    const { type, indent, start } = getBlockData(block);
+    const number = nextNumber(type, indent, start);
+    if (type === "numbered_list") markers.set(index, getNumberedMarker(indent, number));
+  });
   return markers;
 }
 
@@ -122,10 +102,11 @@ export function NotionSeshPreview({ blocks }: Props) {
             </div>
           );
         }
-        if (data.type === "numbered_list") {
+        if (data.type === "numbered_list" || data.type === "to_do") {
+          const marker = data.type === "to_do" ? (data.checked ? "☑" : "☐") : numberedMarkers.get(index);
           return (
             <div key={key} className="ob-numbered" data-indent={data.indent || 0}>
-              <span className="ob-num">{numberedMarkers.get(index) ?? "1."}</span>
+              <span className="ob-num">{marker}</span>
               <span>{renderRichText(data.title)}</span>
             </div>
           );
