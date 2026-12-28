@@ -41,10 +41,6 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
-  icons: {
-    icon: "/logo.svg",
-    apple: "/logo.svg",
-  },
 };
 
 const jsonLd = {
