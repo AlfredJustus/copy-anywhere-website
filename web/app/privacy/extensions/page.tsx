@@ -5,7 +5,7 @@ import Link from "next/link";
 // The Chrome Web Store listings and both extensions link here. Keep it in step with what they do.
 export const metadata: Metadata = {
   title: "Privacy for the Chrome extensions – Copy Anywhere",
-  description: "What the Copy Anywhere and Snip extensions read, send and keep.",
+  description: "What the Copy Math and Snip extensions read, send and keep.",
   alternates: { canonical: "/privacy/extensions" },
 };
 
@@ -31,14 +31,14 @@ export default function ExtensionPrivacyPage() {
     <main className="wrap page"><div className="legal flex max-w-[68ch] flex-col gap-10 [&_a]:underline [&_a]:underline-offset-2">
       <div className="flex flex-col gap-3">
         <h1>Privacy for the Chrome extensions</h1>
-        <p className="text-sm text-muted-foreground">Last updated: 28 December 2026</p>
+        <p className="text-sm text-muted-foreground">Last updated: 29 December 2026</p>
         <p>
-          This covers our two Chrome extensions, <a href="#copy">Copy Anywhere</a> and <a href="#snip">Snip</a>. The
-          website has <Link href="/privacy">its own policy</Link>. Neither extension has accounts, ads or analytics.
+          This covers our two Chrome extensions, <a href="#copy">Copy Math</a>, previously called Copy
+          Anywhere, and <a href="#snip">Snip</a>, listed as Math OCR in the Chrome Web Store. The website has <Link href="/privacy">its own policy</Link>. Neither extension has accounts, ads or analytics.
         </p>
       </div>
 
-      <Section id="copy" title="Copy Anywhere">
+      <Section id="copy" title="Copy Math">
         <Item label="What it reads">
           When you copy on a website, it reads what you copied to keep the formatting. This happens in your browser. What
           you copy is not sent to us or anyone else.
