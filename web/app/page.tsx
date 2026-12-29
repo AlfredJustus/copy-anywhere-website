@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppLogo, Destinations } from "@/components/Apps";
 import { Converter } from "@/components/Converter";
+import { DemoVideo } from "@/components/DemoVideo";
 import { Example } from "@/components/Examples";
 import { LogoIcon } from "@/components/LogoIcon";
 import { Tabs } from "@/components/Tabs";
@@ -26,6 +27,7 @@ export default function Home() {
       <div className="until-ready">
         <h1>Copy and paste without breaking the formatting</h1>
         <p className="lead">From AI chats, websites, screenshots and PDFs into <Destinations />.</p>
+        <DemoVideo />
       </div>
       <div className="tool"><Converter autoFocus /></div>
 
