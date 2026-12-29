@@ -29,14 +29,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## OCR environment variables
+## Image and PDF OCR
 
-Set these in `.env.local`:
+The Next.js route in `app/api/ocr/route.ts` handles the website quotas and sends each image or rendered PDF page to the Supabase `convert-to-notion` function. Configure `SUPABASE_FUNCTION_URL` and `SUPABASE_ANON_KEY` in the website environment.
 
-- `VERTEX_TUNED_MODEL`
-- `VERTEX_LOCATION` (optional, default `us-central1`)
-- `GOOGLE_SERVICE_ACCOUNT_JSON`
-- `MATHPIX_NAME`
-- `MATHPIX_KEY`
+Website requests omit the extension installation ID. The function uses untuned Gemini 3.5 Flash-Lite on global Vertex AI with minimal thinking, a 4,096-token output limit and the short Markdown formatting instruction. The same configuration serves Snip. Mathpix remains the fallback.
 
-If Gemini fails or is not configured, the API route falls back to Mathpix.
+Provider credentials and the OCR prompt live on the server in the shared function maintained in `copy-anywhere-main/supabase/functions/convert-to-notion`. The tuned endpoint settings apply to older extension requests.
