@@ -12,7 +12,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Is there a limit on how many PDFs I can generate?",
-    a: "No. Limits only apply to images and PDFs you add: 5 images and 2 PDFs a day.",
+    a: "No. The only limit is on images you add: 5 a day.",
   },
   {
     q: "Does code get syntax highlighting in the PDF?",
@@ -22,11 +22,11 @@ const FAQ_ITEMS = [
 
 export const metadata: Metadata = {
   title: "Save as PDF – Copy Anywhere",
-  description: "Drop anything — AI chats, web pages, images, or documents — and get a beautifully formatted PDF. Math rendered with LaTeX, code highlighted, tables intact.",
+  description: "Paste an AI chat, a web page or an image and get a beautifully formatted PDF. Math rendered with LaTeX, code highlighted, tables intact.",
   alternates: { canonical: "/pdf-download" },
   openGraph: {
     title: "Save as PDF – Copy Anywhere",
-    description: "Drop anything — AI chats, web pages, images, or documents — and get a beautifully formatted PDF. Math rendered with LaTeX, code highlighted, tables intact.",
+    description: "Paste an AI chat, a web page or an image and get a beautifully formatted PDF. Math rendered with LaTeX, code highlighted, tables intact.",
   },
 };
 
@@ -34,14 +34,14 @@ export default function PdfDownloadPage() {
   return (
     <FormatLandingPage
       formatSlug="pdf"
-      title="Turn a ChatGPT answer into a clean PDF"
-      lead="Paste or drop anything. Equations, tables and code are typeset properly."
+      title="Turn anything into a clean PDF"
+      lead="Paste text or drop an image. Equations, tables and code are typeset properly."
       canonicalPath="/pdf-download"
       howTo={{
         name: "How to save any content as a formatted PDF",
-        description: "Turn text, images or PDFs into a typeset PDF with equations, highlighted code and tables.",
+        description: "Turn text or images into a typeset PDF with equations, highlighted code and tables.",
         steps: [
-          { name: "Add your content", text: "Paste from any website or AI chat, or drop a PDF or image file." },
+          { name: "Add your content", text: "Paste from any website or AI chat, or drop an image file." },
           { name: "Check the preview", text: "Copy Anywhere typesets your content and shows the PDF." },
           { name: "Download", text: "Click 'Download' to save the file." },
         ],

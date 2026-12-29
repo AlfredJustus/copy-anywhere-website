@@ -31,7 +31,7 @@ export default async function ModelPage({ params }: Props) {
       lead={<>Equations, tables and code stay intact in <Destinations />.</>}
       crumbs={[{ name: "Tools", href: "/tools" }, { name: label, href: `/convert/${slug}` }]}
       tool={<Converter source="text" from={slug} />}
-      example={<Example id="chat" before={slug === "chatgpt" ? undefined : "Text with unconverted equations"} />}
+      example={<Example id="chat" before={slug === "chatgpt" ? "Pasted straight from ChatGPT" : "Text with unconverted equations"} />}
       factsHeading="Good to know"
       facts={generalFacts("text")}
       linksHeading="Pick one destination"

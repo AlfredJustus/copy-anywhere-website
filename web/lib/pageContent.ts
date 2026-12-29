@@ -20,20 +20,22 @@ const ARRIVES_AS: Record<FormatSlug, string> = {
 
 export const KEEPS: Fact = { term: "What it keeps", text: "Headings, lists, tables, equations, code, links, bold and italics." };
 export const LIMITS: Fact = { term: "What it costs", text: "Nothing, and there’s no account. You can add 5 images and 2 PDFs a day, with up to 10 pages in each PDF. Text has no limit." };
+const IMAGE_LIMITS: Fact = { term: "What it costs", text: "Nothing, and there’s no account. You can add 5 images a day. Text has no limit." };
 const FREE: Fact = { term: "What it costs", text: "Nothing, and there’s no account or limit." };
 export const PRIVACY = {
   text: "Your text is converted in your browser.",
   files: "Your file is sent to our reading service and isn’t stored.",
   both: "Text is converted in your browser. Images and PDFs are sent to our reading service and aren’t stored.",
 };
+const TEXT_AND_IMAGE_PRIVACY = "Text is converted in your browser. Images are sent to our reading service and aren’t stored.";
 const PDF_PRIVACY = "Making a PDF sends the text to texlive.net, which typesets it.";
 
 export function toolFacts(format: FormatSlug, reads: keyof typeof PRIVACY): Fact[] {
   return [
     KEEPS,
     { term: format === "pdf" ? "What the PDF looks like" : `How it arrives in ${FORMAT_NAME[format]}`, text: ARRIVES_AS[format] },
-    reads === "text" ? FREE : LIMITS,
-    { term: "What happens to your content", text: format === "pdf" ? `${PRIVACY[reads]} ${PDF_PRIVACY}` : PRIVACY[reads] },
+    reads === "text" ? FREE : format === "pdf" ? IMAGE_LIMITS : LIMITS,
+    { term: "What happens to your content", text: format === "pdf" ? `${reads === "both" ? TEXT_AND_IMAGE_PRIVACY : PRIVACY[reads]} ${PDF_PRIVACY}` : PRIVACY[reads] },
   ];
 }
 

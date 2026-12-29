@@ -5,7 +5,7 @@ import { DemoVideo } from "@/components/DemoVideo";
 import { Destinations, ProductPage, StoreLink } from "@/components/ProductPage";
 import { CWS_LISTING_URL, SNIP_LISTING_URL } from "@/lib/config/models";
 
-const title = "Copy from ChatGPT without breaking the math – Copy Anywhere";
+const title = "Copy from any website without breaking the math – Copy Anywhere";
 const description =
   "A Chrome extension that keeps equations, tables and code intact when you copy from ChatGPT, Claude, Gemini and other websites.";
 
@@ -22,8 +22,8 @@ export default function ExtensionPage() {
       <BreadcrumbSchema items={[{ name: "Chrome Extension", href: "/extension" }]} />
       <ProductPage
         color="green"
-        title="Copy from ChatGPT without breaking the math"
-        lead={<>Equations, tables and code stay intact in <Destinations />.</>}
+        title="Copy from any website without breaking the math"
+        lead={<>Works in ChatGPT, Claude, Gemini, Wikipedia and most other sites. Equations, tables and code stay intact in <Destinations />.</>}
         action={<><StoreLink href={CWS_LISTING_URL} /><span>Free, no account</span></>}
         demo={<DemoVideo name="demo-extension" label="A ChatGPT answer copied into Notion twice. Without the extension the equations turn into code. With it they stay equations." />}
         facts={[

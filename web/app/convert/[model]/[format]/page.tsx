@@ -99,7 +99,7 @@ export default async function ModelFormatPage({ params }: Props) {
       example={
         <Example
           id="chat"
-          before={modelSlug === "chatgpt" ? undefined : "Text with unconverted equations"}
+          before={modelSlug === "chatgpt" ? "Pasted straight from ChatGPT" : "Text with unconverted equations"}
           format={formatSlug}
         />
       }

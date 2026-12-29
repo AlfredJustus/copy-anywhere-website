@@ -233,6 +233,12 @@ main.page:has(.converter[data-phase="ready"]) { padding-top: 12px; }
 .working h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; }
 .bar { height: 6px; margin-top: 24px; background: #ffffff38; }
 .bar i { display: block; height: 100%; background: #fff; transition: width .4s; }
+/* The typesetting service doesn't report progress, so this bar only shows that work is going on. */
+.pdf-wait { max-width: 420px; margin: 0 auto; padding: 72px 0; text-align: center; }
+.pdf-wait p { margin-top: 20px; }
+.bar-moving { height: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.bar-moving i { display: block; width: 40%; height: 100%; background: var(--brand); animation: bar-moving 1.4s ease-in-out infinite; }
+@keyframes bar-moving { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .drop-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; padding: 24px; background: #1d6b55; color: #fff; font-size: clamp(32px, 5vw, 56px); font-weight: 700; letter-spacing: -.03em; text-align: center; pointer-events: none; }
 
 .result { scroll-margin-top: 12px; }

@@ -333,11 +333,16 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
         <div className="result-body flush"><iframe src={`${pdfBlobUrl}#toolbar=0`} title="PDF preview" /></div>
       ) : (
         <div className="result-body">
-          {pdfState === "error" && (
+          {pdfState === "error" ? (
             <>
               <p>{pdfError}</p>
               <button type="button" className="btn-plain" onClick={() => { setPdfState("idle"); generatePdf(); }}>Try again</button>
             </>
+          ) : (
+            <div className="pdf-wait">
+              <div className="bar-moving" role="progressbar" aria-label="Making your PDF"><i /></div>
+              <p>Typesetting your document. Longer ones take a little more time.</p>
+            </div>
           )}
         </div>
       )}

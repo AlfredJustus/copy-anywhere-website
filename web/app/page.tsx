@@ -15,6 +15,12 @@ const DESTINATION_PAGES = [
   { href: "/google-docs", format: "google-docs", label: "Google Docs" },
 ] as const;
 
+const ChatIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /><path d="M8 9h8M8 12.5h5" />
+  </svg>
+);
+
 const ImageIcon = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m4 18 5-4 3 2 4-5 4 5" />
@@ -41,7 +47,7 @@ export default function Home() {
           <Tabs
             label="Examples"
             items={[
-              { id: "chat", label: "An AI answer", icon: <LogoIcon src={MODELS.chatgpt.logo} alt="" size={24} shape="bare" />,
+              { id: "chat", label: "An AI answer", icon: ChatIcon,
                 panel: <Example id="chat" after={<><AppLogo format="notion" /> The same answer in Notion</>} /> },
               { id: "slide", label: "A screenshot", icon: ImageIcon,
                 panel: <Example id="slide" after={<><AppLogo format="google-docs" /> Text and a real table in Google Docs</>} /> },

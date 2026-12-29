@@ -1,8 +1,8 @@
 /** Example inputs shown on the site. `markdown` is what the converter turns into the "after" side. */
 export const EXAMPLES = {
   chat: {
-    heading: "An answer from ChatGPT",
-    before: "Pasted straight from ChatGPT",
+    heading: "An answer from an AI chat",
+    before: "Pasted without Copy Anywhere",
     image: null,
     markdown: String.raw`## Bayes’ theorem
 

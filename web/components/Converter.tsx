@@ -16,7 +16,7 @@ type InputSource = "clipboard" | "pdf" | "image" | "example";
 
 interface ConverterProps {
   formatSlug?: FormatSlug;
-  /** What this page is about. Every page still accepts text, images and PDFs. */
+  /** What this page is about. Every page still accepts text, images and PDFs, except that PDFs can't be turned into PDFs. */
   source?: "any" | "text" | "pdf" | "image";
   /** The app people copy from, for source="text". */
   from?: ModelSlug;
@@ -37,6 +37,8 @@ const isTypingElsewhere = (target: EventTarget | null, own: HTMLElement | null) 
 };
 
 export function Converter({ formatSlug, source = "any", from = "chatgpt", autoFocus = false }: ConverterProps) {
+  const acceptsPdf = formatSlug !== "pdf";
+  const wantsImage = source === "image" || !acceptsPdf;
   const [blocks, setBlocks] = useState<any[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [inputSource, setInputSource] = useState<InputSource>("clipboard");
@@ -167,10 +169,13 @@ export function Converter({ formatSlug, source = "any", from = "chatgpt", autoFo
   }, [fail, finish, start]);
 
   const convertFile = useCallback((file: File) => {
-    if (file.type === "application/pdf") return convertPdf(file);
+    if (file.type === "application/pdf") {
+      if (acceptsPdf) return convertPdf(file);
+      return fail(`“${file.name}” is already a PDF. Add text or an image instead.`);
+    }
     if (file.type.startsWith("image/")) return convertImage(file);
-    fail(`“${file.name}” isn’t a PDF or image. Open it, copy the text and paste that instead.`);
-  }, [convertImage, convertPdf, fail]);
+    fail(`“${file.name}” isn’t ${acceptsPdf ? "a PDF or image" : "an image"}. Open it, copy the text and paste that instead.`);
+  }, [acceptsPdf, convertImage, convertPdf, fail]);
 
   // Paste works anywhere on the page
   useEffect(() => {
@@ -259,11 +264,11 @@ export function Converter({ formatSlug, source = "any", from = "chatgpt", autoFo
   };
 
   const pasteLabel = source === "text" ? `Paste from ${MODELS[from].label}` : source === "image" ? "Paste an image" : "Paste text or an image";
-  const fileLabel = `${touch ? "Upload" : "Drop"} ${source === "image" ? "an image" : "a PDF"}`;
+  const fileLabel = `${touch ? "Upload" : "Drop"} ${wantsImage ? "an image" : "a PDF"}`;
 
   return (
     <div className="converter" data-phase={phase}>
-      {dragOver === "page" && <div className="drop-overlay">Drop your PDF or image</div>}
+      {dragOver === "page" && <div className="drop-overlay">{acceptsPdf ? "Drop your PDF or image" : "Drop your image"}</div>}
 
       <div role="alert">{error && <p className="converter-error">{error}</p>}</div>
 
@@ -289,14 +294,14 @@ export function Converter({ formatSlug, source = "any", from = "chatgpt", autoFo
           {source !== "text" && (
             <div ref={dropRef} className={`half half-file${dragOver ? " is-dragging" : ""}`} onClick={() => fileRef.current?.click()}>
               <h2>{dragOver ? "Drop it here" : fileLabel}</h2>
-              <Sheet kind={source === "image" ? "image" : "pdf"} />
+              <Sheet kind={wantsImage ? "image" : "pdf"} />
               <button type="button" className="btn btn-brand" onClick={(e) => { e.stopPropagation(); fileRef.current?.click(); }}>
                 Choose file
               </button>
               <input
                 ref={fileRef}
                 type="file"
-                accept="application/pdf,image/*"
+                accept={acceptsPdf ? "application/pdf,image/*" : "image/*"}
                 hidden
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
