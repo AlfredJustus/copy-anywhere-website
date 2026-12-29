@@ -27,11 +27,15 @@ export default function Home() {
       <div className="until-ready">
         <h1>Copy and paste without breaking the formatting</h1>
         <p className="lead">From AI chats, websites, screenshots and PDFs into <Destinations />.</p>
-        <DemoVideo />
       </div>
       <div className="tool"><Converter autoFocus /></div>
 
       <div className="until-ready">
+        <section className="block">
+          <h2>See it work</h2>
+          <DemoVideo name="demo-pdf" label="A PDF page pasted into Notion loses its heading, equation and code indentation. Dropped into Copy Anywhere first, it keeps them." />
+        </section>
+
         <section className="block">
           <h2>Before and after</h2>
           <Tabs

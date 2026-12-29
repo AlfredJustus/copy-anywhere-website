@@ -12,6 +12,7 @@
 .page a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .page a:not(.button) { text-decoration: underline; text-underline-offset: 3px; }
 
+.video { margin-top: 44px; }
 .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-top: 56px; }
 .demo figure { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
 .demo figcaption { color: var(--muted); }

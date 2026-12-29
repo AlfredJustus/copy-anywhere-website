@@ -1,47 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-/** Silent product demo. Starts by itself unless the visitor prefers reduced motion. */
-export function DemoVideo() {
+/** Silent demo that waits for a click. The still is its last frame, the finished result. */
+export function DemoVideo({ name, label }: { name: "demo-pdf" | "demo-extension"; label: string }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
 
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Browsers may refuse, for example in low power mode. The play button is there for that.
-    video.current?.play().catch(() => {});
-  }, []);
-
-  const toggle = () => {
-    const el = video.current;
-    if (!el) return;
-    if (el.paused) el.play().catch(() => {});
-    else el.pause();
+  const play = () => {
+    setStarted(true);
+    video.current?.play().catch(() => setStarted(false));
+    video.current?.focus();
   };
 
   return (
     <div className="demo-video">
+      {/* No playsInline: iPhones then open it full screen, where the text is big enough to read. */}
       <video
         ref={video}
-        src="/demo.mp4"
-        poster="/demo.jpg"
+        src={`/${name}.mp4`}
+        poster={`/${name}.jpg`}
         width={1920}
         height={1080}
         muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-label="Demo: a PDF page pasted into Notion loses its heading, equation and code indentation. Dropped into Copy Anywhere first, it pastes with all of them intact."
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onClick={toggle}
+        preload="none"
+        controls={started}
+        tabIndex={started ? 0 : -1}
+        aria-label={label}
       />
-      <button type="button" onClick={toggle} aria-label={playing ? "Pause demo" : "Play demo"}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d={playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"} />
-        </svg>
-      </button>
+      {!started && (
+        <button type="button" onClick={play} aria-label={`Play video. ${label}`}>
+          <span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Play demo</span>
+        </button>
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbSchema } from "@/components/BreadcrumbSchema";
-import { BrokenNotes, CleanNotes, Destinations, ProductPage, StoreLink } from "@/components/ProductPage";
+import { DemoVideo } from "@/components/DemoVideo";
+import { Destinations, ProductPage, StoreLink } from "@/components/ProductPage";
 import { CWS_LISTING_URL, SNIP_LISTING_URL } from "@/lib/config/models";
 
 const title = "Copy from ChatGPT without breaking the math – Copy Anywhere";
@@ -24,8 +25,7 @@ export default function ExtensionPage() {
         title="Copy from ChatGPT without breaking the math"
         lead={<>Equations, tables and code stay intact in <Destinations />.</>}
         action={<><StoreLink href={CWS_LISTING_URL} /><span>Free, no account</span></>}
-        before={{ content: <BrokenNotes />, caption: "Pasted without the extension" }}
-        after={{ content: <CleanNotes />, caption: "Pasted with it" }}
+        demo={<DemoVideo name="demo-extension" label="A ChatGPT answer copied into Notion twice. Without the extension the equations turn into code. With it they stay equations." />}
         facts={[
           { term: "Nothing new to learn", text: "Copy and paste as you always do. A short note tells you when formatting was kept." },
           { term: "Where it works", text: "ChatGPT, Claude, Gemini, Wikipedia, documentation and most other websites." },

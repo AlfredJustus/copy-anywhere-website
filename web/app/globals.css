@@ -181,11 +181,14 @@ main.page:has(.converter[data-phase="ready"]) { padding-top: 12px; }
 .btn-plain { padding: 10px 0; min-height: 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .btn-plain:hover { text-decoration-thickness: 2px; }
 
-/* ===== Homepage demo ===== */
-.demo-video { position: relative; margin-top: 32px; }
-.demo-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #dfe9e4; cursor: pointer; }
-.demo-video button { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: #1b1f1dcc; color: #fff; transition: opacity .2s; }
-@media (hover: hover) { .demo-video:not(:hover) button[aria-label^="Pause"]:not(:focus-visible) { opacity: 0; } }
+/* ===== Demo video ===== */
+.demo-video { position: relative; margin-top: 24px; overflow: hidden; border-radius: 12px; }
+.demo-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #dfe9e4; }
+.demo-video button { position: absolute; inset: 0; display: grid; place-items: end center; width: 100%; padding: 0 0 6%; border: 0; border-radius: 12px; background: none; }
+.demo-video button:focus-visible { outline-offset: -3px; }
+.demo-video span { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px 14px 18px; border-radius: 6px; background: #1d6b55; color: #fff; font-size: 18px; font-weight: 600; box-shadow: 0 8px 28px #12322855; }
+.demo-video button:hover span { background: #15523f; }
+@media (max-width: 640px) { .demo-video span { gap: 5px; padding: 6px 13px 6px 9px; font-size: 14px; } .demo-video svg { width: 16px; height: 16px; } }
 
 /* ===== Converter ===== */
 .converter-error { margin-bottom: 16px; font-weight: 600; color: var(--error); }

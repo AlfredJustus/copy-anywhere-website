@@ -57,20 +57,23 @@ interface ProductPageProps {
   title: string;
   lead: ReactNode;
   action: ReactNode;
-  before: { content: ReactNode; caption: string; image?: boolean };
-  after: { content: ReactNode; caption: string };
+  /** Either a video or a before and after pair */
+  demo?: ReactNode;
+  before?: { content: ReactNode; caption: string; image?: boolean };
+  after?: { content: ReactNode; caption: string };
   facts: { term: string; text: ReactNode }[];
   other?: ReactNode;
 }
 
-export function ProductPage({ color, title, lead, action, before, after, facts, other }: ProductPageProps) {
+export function ProductPage({ color, title, lead, action, demo, before, after, facts, other }: ProductPageProps) {
   return (
     <main className={`${styles.page} ${styles[color]}`}>
       <h1>{title}</h1>
       <p className={styles.lead}>{lead}</p>
       <div className={styles.actions}>{action}</div>
 
-      <div className={styles.demo}>
+      {demo && <div className={styles.video}>{demo}</div>}
+      {before && after && <div className={styles.demo}>
         <figure>
           <div className={`${styles.before} ${before.image ? styles.image : ""}`}>{before.content}</div>
           <figcaption>{before.caption}</figcaption>
@@ -79,7 +82,7 @@ export function ProductPage({ color, title, lead, action, before, after, facts, 
           <div className={styles.after}>{after.content}</div>
           <figcaption>{after.caption}</figcaption>
         </figure>
-      </div>
+      </div>}
 
       <dl className={styles.facts}>
         {facts.map(({ term, text }) => (
@@ -102,13 +105,3 @@ export function StoreLink({ href }: { href: string }) {
     </a>
   );
 }
-
-/** What ChatGPT puts on the clipboard: LaTeX source instead of equations (checked December 2026). */
-export const BrokenNotes = () => (
-  <div className={styles.sample}>
-    <h2>The simple pendulum</h2>
-    <p>{"For small swings, the period depends only on the length \\(L\\) and gravity \\(g\\):"}</p>
-    <p>{"\\[ T = 2\\pi \\sqrt{\\frac{L}{g}} \\]"}</p>
-    <p>{"Measured with \\(g = 9.81\\) m/s²."}</p>
-  </div>
-);
