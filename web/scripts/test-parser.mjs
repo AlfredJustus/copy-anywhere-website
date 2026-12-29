@@ -72,7 +72,9 @@ async function checkPaste(route, viewport, buttons) {
       const rich = data["text/html"];
       assert.match(rich, /<table/);
       assert.match(rich, /<s>removed<\/s>/);
-      assert.match(rich, /data-latex="x%5E2"/);
+      // Docs converts $x^2$ itself. Prices must not form a pair of delimiters.
+      assert.ok(rich.includes("<span>$x^{2}$</span>") && !rich.includes("data-latex"));
+      assert.ok(rich.includes("for <span>$</span>3 and <span>$</span>4."));
     }
     console.log("ok", route, button);
   }

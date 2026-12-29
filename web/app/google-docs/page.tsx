@@ -30,7 +30,7 @@ export default function GoogleDocsPage() {
         },
         {
           q: "How are equations rendered in Google Docs?",
-          a: "Equations are rendered as high-quality SVG images via MathJax, which paste directly into Google Docs as inline images. They look crisp at any zoom level.",
+          a: "Most equations become native Google Docs equations that you can edit. Matrices, aligned equations and others that Google Docs can’t show yet arrive as sharp images.",
         },
         {
           q: "Can I paste a full AI conversation into Google Docs?",

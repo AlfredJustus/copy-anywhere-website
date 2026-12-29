@@ -63,7 +63,7 @@ export function SharePageClient({ blocks }: SharePageClientProps) {
 
   const handleCopyGoogleDocs = async () => {
     const md = blocksToMarkdown(blocks);
-    const htmlContent = await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex) || "";
+    const htmlContent = await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex, { nativeMath: true }) || "";
     const ok = tryCopy({
       "text/html": htmlContent,
       "text/plain": md,

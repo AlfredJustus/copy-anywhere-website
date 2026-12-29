@@ -14,7 +14,7 @@ export const FORMAT_SLUGS = Object.keys(FORMATS) as FormatSlug[];
 const ARRIVES_AS: Record<FormatSlug, string> = {
   notion: "Real Notion blocks. Equations and tables stay editable.",
   markdown: "Markdown, with equations as LaTeX between dollar signs. It works in other Markdown editors too.",
-  "google-docs": "Formatted text with real tables. Equations arrive as sharp images, because Google Docs can’t take them as text.",
+  "google-docs": "Formatted text with real tables. Most equations become Google Docs equations you can edit. Matrices and others it can’t show arrive as sharp images.",
   pdf: "A document typeset with LaTeX, so equations look like they do in a textbook. You can name the file before you download it.",
 };
 

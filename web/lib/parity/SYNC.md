@@ -22,7 +22,7 @@ trailing whitespace and removes the unused `_` binding in catch clauses.
 | `ocr-markdown.js` | `utils/ocr-markdown.js` | Same Markdown cleanup and validation as Snip. Each client passes its own KaTeX and rich-text parser. |
 | `htmlParser.js` | `utils/tex-commands.js`, `math-utils.js`, `math-dom.js`, `html-parser.js` | The classic scripts share a module-local namespace. Only the HTML parser is exported. |
 | `clipboardSerialize.js` | Table normalization, numbering, block access, Markdown and Notion helpers in `content.js` | Imports UUID and rich text helpers from the website's `blockFactory.ts`. |
-| `htmlClipboard.js` | `utils/html-clipboard.js` | Imports the existing MathJax CDN loader and common PDF/Docs helpers from `mathRender.ts`. Exposes the list marker formatter for preview. |
+| `htmlClipboard.js` | `utils/html-clipboard.js` | Imports the existing MathJax CDN loader and common PDF/Docs helpers from `mathRender.ts`. Exposes the list marker formatter for preview. The site passes `nativeMath` where the destination is Google Docs. |
 
 The browser converter receives pasted HTML. It cannot read the original page's
 live selection, styles or shadow roots. Clipboard event handling stays in the

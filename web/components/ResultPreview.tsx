@@ -83,7 +83,9 @@ function deriveTitle(blocks: any[]): string {
 
 export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSource }: ResultPreviewProps) {
   const isPdfMode = formatSlug === "pdf";
-  const precomputed = usePrecomputedHtml(blocks);
+  const forDocs = formatSlug === "google-docs";
+  const precomputed = usePrecomputedHtml(blocks, forDocs);
+  const precomputedDocs = usePrecomputedHtml(blocks, true);
 
   const defaultTitle = useMemo(() => deriveTitle(blocks), [blocks]);
   const [pdfTitle, setPdfTitle] = useState(defaultTitle);
@@ -170,7 +172,7 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
       const notionPayload = needNotion ? buildNotionPayload(blocks) : null;
       const md = blocksToMarkdown(blocks);
       const html = needHtml
-        ? (precomputed.html ?? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex))
+        ? (precomputed.html ?? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex, { nativeMath: forDocs }))
         : null;
 
       const types: Record<string, string> = { "text/plain": md, "text/markdown": md };
@@ -204,7 +206,7 @@ export function ResultPreview({ blocks, formatSlug, onReset, sourceHtml, inputSo
       if (fmt === "notion") {
         types["text/_notion-blocks-v3-production"] = buildNotionPayload(blocks);
       } else if (fmt === "google-docs") {
-        const html = precomputed.html ?? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex);
+        const html = precomputedDocs.html ?? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex, { nativeMath: true });
         if (html) types["text/html"] = html;
       }
 

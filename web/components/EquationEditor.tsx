@@ -76,7 +76,7 @@ export function EquationEditor({ formatSlug }: EquationEditorProps) {
       const notionPayload = needNotion ? buildNotionPayload(blocks) : null;
       const md = blocksToMarkdown(blocks);
       const html = needHtml
-        ? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex)
+        ? await buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex, { nativeMath: formatSlug === "google-docs" })
         : null;
 
       const listener = (e: Event) => {

@@ -496,8 +496,200 @@ async function renderMathToPngAsset(latex, displayMode, sanitizeLatex) {
   }
 }
 
-async function preRenderMathAssets(blocks, getBlockData, sanitizeLatex) {
+// ---- Native Google Docs equations ----
+// Docs turns $...$ and $$...$$ in pasted HTML into its own equations, but it knows only part of LaTeX.
+// It leaves a formula with an unknown command as source text and silently drops \mathbb, \mathcal and
+// \mathbf. So rewrite what has an equivalent, and return null for the rest, which stays an image.
+
+const DOCS_COMMANDS = new Set(('Delta Downarrow Gamma Im Lambda Leftarrow Leftrightarrow Omega Phi Pi Pr Psi Re ' +
+  'Rightarrow Sigma Theta Uparrow Updownarrow Upsilon Xi aleph alpha angle approx arccos arcsin arctan arg ast asymp ' +
+  'beta bigcap bigcup bot bullet cap cdot cdots chi circ coprod cos cosh cot coth csc cup dagger ddagger deg delta det ' +
+  'diamond dim div downarrow epsilon equiv eta exists exp forall gamma gcd ge geq gets gg hbar hom in inf infty int iota ' +
+  'kappa ker lambda land ldots le leftarrow leftrightarrow leq lg lim liminf limsup ll ln lnot log lor max min mp mu ' +
+  'nabla ne neg neq ni notin nu odot oint omega ominus oplus oslash otimes owns parallel partial perp phi pi pm prec ' +
+  'preceq prod propto psi rho rightarrow sec sigma sim simeq sin sinh star subset subseteq succ succeq sum sup supset ' +
+  'supseteq tan tanh tau theta times to top uparrow updownarrow upsilon varepsilon varphi varpi varpropto varrho ' +
+  'varsigma vartheta vdash vdots vee wedge xi zeta').split(' '));
+const DOCS_ACCENTS = new Set('bar bm boldsymbol ddot dot hat overline tilde underline vec widehat'.split(' '));
+const DOCS_NO_SUPERSCRIPT = new Set(['\\lim', '\\liminf', '\\limsup', '\\max', '\\min']);
+const DOCS_FRACTIONS = { frac: 'frac', dfrac: 'frac', tfrac: 'frac', cfrac: 'frac', binom: 'binom', dbinom: 'binom', tbinom: 'binom' };
+const DOCS_TEXT_FONTS = new Set('text textrm textnormal textup mathrm mathsf textsf mathtt texttt operatorname'.split(' '));
+// An empty string means the command only affects size or spacing.
+const DOCS_SYMBOLS = {
+  ',': '\u2009', ':': '\u2005', '>': '\u2005', ';': '\u2005', ' ': '\u2005', '!': '', '{': '\\{', '}': '\\}', '|': '‖', '_': '\\_',
+  '%': '%', '&': '&', '#': '#', amp: '&',
+  quad: '\u2003', qquad: '\u2003\u2003', thinspace: '\u2009', displaystyle: '', textstyle: '', limits: '', nolimits: '',
+  big: '', Big: '', bigg: '', Bigg: '', bigl: '', bigr: '', bigm: '', Bigl: '', Bigr: '', Bigm: '',
+  biggl: '', biggr: '', biggm: '', Biggl: '', Biggr: '', Biggm: '',
+  lbrace: '\\{', rbrace: '\\}', lbrack: '[', rbrack: ']', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
+  mid: '|', vert: '|', lvert: '|', rvert: '|', Vert: '‖', lVert: '‖', rVert: '‖', nmid: '∤', nparallel: '∦',
+  dots: '\\ldots ', dotsc: '\\ldots ', dotso: '\\ldots ', dotsb: '\\cdots ', dotsm: '\\cdots ', ddots: '⋱', colon: ':', prime: '′',
+  ell: 'ℓ', wp: '℘', imath: 'ı', jmath: 'ȷ', hslash: 'ℏ', varkappa: 'ϰ', digamma: 'ϝ', beth: 'ℶ', complement: '∁',
+  emptyset: '∅', varnothing: '∅', setminus: '∖', smallsetminus: '∖', nexists: '∄', therefore: '∴', because: '∵',
+  iff: '⟺', implies: '⟹', impliedby: '⟸', mapsto: '↦', longmapsto: '⟼', leadsto: '⇝', rightsquigarrow: '⇝', hookrightarrow: '↪', hookleftarrow: '↩',
+  longrightarrow: '⟶', longleftarrow: '⟵', longleftrightarrow: '⟷', Longrightarrow: '⟹', Longleftarrow: '⟸', Longleftrightarrow: '⟺',
+  nearrow: '↗', searrow: '↘', swarrow: '↙', nwarrow: '↖', rightharpoonup: '⇀', rightleftharpoons: '⇌', twoheadrightarrow: '↠',
+  cong: '≅', ncong: '≇', triangleq: '≜', coloneqq: '≔', doteq: '≐', models: '⊨', vDash: '⊨', Vdash: '⊩', dashv: '⊣',
+  leqslant: '⩽', geqslant: '⩾', lesssim: '≲', gtrsim: '≳', lt: '<', gt: '>', nleq: '≰', ngeq: '≱',
+  subsetneq: '⊊', supsetneq: '⊋', nsubseteq: '⊈', sqsubseteq: '⊑', sqsupseteq: '⊒', sqcup: '⊔', sqcap: '⊓', uplus: '⊎', amalg: '⨿',
+  ltimes: '⋉', rtimes: '⋊', bowtie: '⋈', boxplus: '⊞', boxtimes: '⊠', wr: '≀', Box: '□', square: '□', Diamond: '◇', lozenge: '◊',
+  blacksquare: '■', triangle: '△', triangleright: '▷', triangleleft: '◁', degree: '°', checkmark: '✓', iint: '∬', iiint: '∭', oiint: '∯'
+};
+const MATH_ALPHABETS = {
+  mathbb: { A: 0x1d538, a: 0x1d552, 0: 0x1d7d8, C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' },
+  mathcal: { A: 0x1d49c, a: 0x1d4b6, B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', e: 'ℯ', g: 'ℊ', o: 'ℴ' },
+  mathfrak: { A: 0x1d504, a: 0x1d51e, C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' },
+  mathbf: { A: 0x1d400, a: 0x1d41a, 0: 0x1d7ce }
+};
+MATH_ALPHABETS.mathscr = MATH_ALPHABETS.mathcal;
+MATH_ALPHABETS.textbf = MATH_ALPHABETS.mathbf;
+
+function toMathAlphabet(name, char) {
+  const alphabet = MATH_ALPHABETS[name];
+  const first = /[A-Z]/.test(char) ? 'A' : /[a-z]/.test(char) ? 'a' : /[0-9]/.test(char) ? '0' : null;
+  if (typeof alphabet[char] === 'string') return alphabet[char];
+  return first && alphabet[first] ? String.fromCodePoint(alphabet[first] + char.charCodeAt(0) - first.charCodeAt(0)) : null;
+}
+
+/** The formula in the LaTeX that Google Docs converts without loss, or null if it has no such form. */
+export function toGoogleDocsLatex(latex) {
+  const tokens = String(latex || '').match(/\\[a-zA-Z]+|\\[\s\S]|[\s\S]/gu) || [];
+  let i = 0;
+  const fail = () => { throw new RangeError('Not supported by Google Docs'); };
+  const skipSpace = () => { while (/^\s$/.test(tokens[i] || '')) i++; };
+
+  function sequence(stop) {
+    let out = '';
+    let base = null;
+    let scripts = '';
+    while (i < tokens.length) {
+      const token = tokens[i++];
+      if (token === stop) return out;
+      if (/^\s$/.test(token)) {
+        out += ' ';
+      } else if (token === '^' || token === '_') {
+        if (!base || scripts.includes(token) || (token === '^' && DOCS_NO_SUPERSCRIPT.has(base))) fail();
+        scripts += token;
+        out += token + argument();
+      } else {
+        const text = atom(token);
+        out += text;
+        if (text) { base = token; scripts = ''; }
+      }
+    }
+    return stop ? fail() : out;
+  }
+
+  /** The tokens of one argument, without its braces. */
+  function rawArgument() {
+    skipSpace();
+    if (i >= tokens.length || /^[}^_]$/.test(tokens[i])) fail();
+    if (tokens[i] !== '{') return [tokens[i++]];
+    const start = ++i;
+    for (let depth = 1; i < tokens.length; i++) {
+      if (tokens[i] === '{') depth++;
+      if (tokens[i] === '}' && --depth === 0) return tokens.slice(start, i++);
+    }
+    return fail();
+  }
+
+  function argument() {
+    skipSpace();
+    const token = tokens[i++];
+    if (!token || token === '^' || token === '_') fail();
+    return `{${token === '{' ? sequence('}') : atom(token) || fail()}}`;
+  }
+
+  // Docs ignores ordinary spaces inside \text, so use non-breaking ones.
+  function textArgument() {
+    const text = rawArgument().map((token) => {
+      if (/^\s$/.test(token) || token === '~' || token === '\\ ' || token === '\\,') return '\u00a0';
+      if (token === '_' || token === '\\_') return '\\_';
+      if (/^\\[%&#]$/.test(token)) return token[1];
+      return /^[\\{}$^%]/.test(token) ? fail() : token;
+    }).join('');
+    return text ? `\\text{${text}}` : fail();
+  }
+
+  function delimiter() {
+    skipSpace();
+    const token = tokens[i++];
+    if (token === '.') return '';
+    if (token === '<') return '⟨';
+    if (token === '>') return '⟩';
+    if (/^[()[\]|/]$/.test(token || '')) return token;
+    return (/^\\(?:[{}|]|[lr](?:brace|brack|angle|floor|ceil|vert|Vert)|[vV]ert)$/.test(token || '') && DOCS_SYMBOLS[token.slice(1)]) || fail();
+  }
+
+  function atom(token) {
+    if (token === '{') return `{${sequence('}')}}`;
+    if (token === '~') return '\u2005';
+    if (/^[}&#$%]$/.test(token)) return fail();
+    if (token[0] !== '\\') return token;
+    const name = token.slice(1);
+    if (DOCS_COMMANDS.has(name)) return `${token} `;
+    if (Object.hasOwn(DOCS_SYMBOLS, name)) return DOCS_SYMBOLS[name];
+    if (DOCS_ACCENTS.has(name)) return token + argument();
+    if (Object.hasOwn(DOCS_FRACTIONS, name)) return `\\${DOCS_FRACTIONS[name]}${argument()}${argument()}`;
+    if (DOCS_TEXT_FONTS.has(name)) {
+      if (tokens[i] === '*') i++;
+      const text = textArgument();
+      skipSpace();
+      return text + (name === 'operatorname' && /^(?:[\p{L}\p{N}]|\\[a-zA-Z])/u.test(tokens[i] || '') ? '\u2009' : '');
+    }
+    if (Object.hasOwn(MATH_ALPHABETS, name)) {
+      const start = i;
+      const chars = rawArgument().filter((char) => !/^\s$/.test(char)).map((char) => toMathAlphabet(name, char));
+      if (chars.length && !chars.includes(null)) return chars.join('');
+      if (name !== 'mathbf') return fail();
+      i = start;
+      return `\\boldsymbol${argument()}`;
+    }
+    if (name === 'mathit' || name === 'mathnormal') return argument();
+    if (name === 'sqrt') {
+      skipSpace();
+      if (tokens[i] !== '[') return `\\sqrt${argument()}`;
+      i++;
+      return `\\sqrt[${sequence(']')}]${argument()}`;
+    }
+    if (name === 'left') {
+      const open = delimiter();
+      const start = i;
+      const body = sequence('\\right');
+      const tall = tokens.slice(start, i).some((t) => /^\\(?:[dtc]?frac|[dt]?binom|sum|prod|coprod|int|oint|bigcup|bigcap|sqrt)$/.test(t));
+      const close = delimiter();
+      if (['()', '[]', '\\{\\}', '||'].includes(open + close)) return `\\left${open}${body}\\right${close}`;
+      // Docs grows only these four pairs. Others keep the text height, which is too small around a fraction.
+      return tall ? fail() : `${open}${body}${close}` || fail();
+    }
+    if (name === 'not') {
+      skipSpace();
+      return { '=': '≠', '\\in': '∉', '\\equiv': '≢', '\\subset': '⊄', '\\exists': '∄' }[tokens[i++]] || fail();
+    }
+    return fail();
+  }
+
+  try {
+    const result = sequence().replace(/\s+$|^\s+/gu, '');
+    return /^[\^_]/.test(result) ? null : result || null;
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
+// Docs reads every text node on its own, so "$5-$10" would become an equation. A lone delimiter does not.
+function guardDocsDelimiters(html) {
+  return html.replace(/\$|\\(?=[([])/g, '<span>$&</span>');
+}
+
+async function preRenderMathAssets(blocks, getBlockData, sanitizeLatex, nativeMath) {
   const requests = collectMathRequests(blocks, getBlockData);
+  if (nativeMath) {
+    for (const [key, { latex, displayMode }] of requests) {
+      if (toGoogleDocsLatex(getHtmlRenderLatex(latex, displayMode, sanitizeLatex))) requests.delete(key);
+    }
+  }
   if (requests.size === 0) {
     return { enabled: false, assets: new Map() };
   }
@@ -527,7 +719,10 @@ function richTitleArrayToHtml(titleArray, ctx) {
       const eq = annotations.find((a) => a[0] === 'e');
       if (eq) {
         const latex = ctx.sanitizeLatex(eq[1]);
-        if (ctx.mathEnabled) {
+        const native = ctx.nativeLatex(latex, false);
+        if (native) {
+          parts.push(`<span>${escapeHtml(`$${native}$`)}</span>`);
+        } else if (ctx.mathEnabled) {
           const asset = ctx.mathAsset(latex, false);
           if (!asset) {
             throw new Error('Missing inline math asset');
@@ -542,7 +737,7 @@ function richTitleArrayToHtml(titleArray, ctx) {
       }
     }
 
-    let result = escapeHtml(text || '').replace(/\n/g, '<br>');
+    let result = guardDocsDelimiters(escapeHtml(text || '')).replace(/\n/g, '<br>');
     let bold = false;
     let italic = false;
     let code = false;
@@ -585,15 +780,17 @@ function listRunEndIndex(blocks, getBlockData, startIdx, listType) {
 }
 
 /**
+ * `nativeMath` writes equations as LaTeX that Google Docs converts on paste. Other apps show that source,
+ * so set it only when the destination is known to be Google Docs.
  * @returns {Promise<string|null>}
  */
-export async function buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex) {
+export async function buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitizeLatex, { nativeMath = false } = {}) {
   if (!Array.isArray(blocks) || blocks.length === 0) return null;
 
   let mathEnabled = false;
   let assets = new Map();
   try {
-    const rendered = await preRenderMathAssets(blocks, getBlockData, sanitizeLatex);
+    const rendered = await preRenderMathAssets(blocks, getBlockData, sanitizeLatex, nativeMath);
     mathEnabled = rendered.enabled;
     assets = rendered.assets;
   } catch (error) {
@@ -602,15 +799,18 @@ export async function buildClipboardHtmlFromBlocks(blocks, getBlockData, sanitiz
     assets = new Map();
   }
 
-  return renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEnabled, assets });
+  return renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEnabled, assets, nativeMath });
 }
 
 /** Synchronous part. Without pre-rendered assets, formulas appear as LaTeX text. */
-export function renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEnabled = false, assets = new Map() } = {}) {
+export function renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEnabled = false, assets = new Map(), nativeMath = false } = {}) {
   if (!Array.isArray(blocks) || blocks.length === 0) return null;
   const ctx = {
     sanitizeLatex,
     mathEnabled,
+    nativeLatex(latex, displayMode) {
+      return nativeMath ? toGoogleDocsLatex(getHtmlRenderLatex(latex, displayMode, sanitizeLatex)) : null;
+    },
     mathAsset(latex, displayMode) {
       const key = `${displayMode ? 'block' : 'inline'}\0${getHtmlRenderLatex(latex, displayMode, sanitizeLatex)}`;
       return assets.get(key) || null;
@@ -667,8 +867,12 @@ export function renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEn
       case 'equation': {
         const latex = data.title?.[0]?.[0] || '';
         const htmlLatex = getHtmlRenderLatex(latex, true, sanitizeLatex);
+        const native = ctx.nativeLatex(latex, true);
         if (!latex) {
           out.push(`<p style="${escapeAttr(P_STYLE)}"><em>(empty equation)</em></p>`);
+        } else if (native) {
+          // Docs puts an empty paragraph before $$...$$. A centered $...$ looks the same without it.
+          out.push(`<p style="${escapeAttr(P_STYLE)};text-align:center">${escapeHtml(`$${native}$`)}</p>`);
         } else if (ctx.mathEnabled) {
           const asset = ctx.mathAsset(latex, true);
           if (!asset) {
@@ -686,7 +890,7 @@ export function renderBlocksToHtml(blocks, getBlockData, sanitizeLatex, { mathEn
       case 'code': {
         const langRaw = data.language && data.language !== 'plain text' ? safeLanguageClass(data.language) : '';
         const langAttr = langRaw ? ` class="language-${escapeAttr(langRaw)}"` : '';
-        const body = escapeHtml(data.title?.[0]?.[0] || '');
+        const body = guardDocsDelimiters(escapeHtml(data.title?.[0]?.[0] || ''));
         out.push(`<pre style="${escapeAttr(PRE_STYLE)}${margin(data.indent)}"><code${langAttr}>${body}</code></pre>`);
         break;
       }
