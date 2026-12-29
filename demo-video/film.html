@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Copy Anywhere demo. Open with ?v=site, ?v=pdf or ?v=ext, add &play to watch it live</title>
+<link rel="stylesheet" href="assets/katex.min.css">
+<link rel="stylesheet" href="shared.css">
+<body>
+<div id="film"></div>
+<script src="assets/katex.min.js"></script>
+<script>
+const q = new URLSearchParams(location.search), EXT = q.get("v") === "ext", PDF = q.get("v") === "pdf";
+const film = document.getElementById("film"); film.className = PDF ? "pdf" : "";
+const stage = film.appendChild(Object.assign(document.createElement("div"), { id: "stage" }));
+</script>
+<script src="shared.js"></script>
+<script>
+
+/* ── The cuts. Camera is [zoom, focus x, focus y] in page pixels (1280 × 645). ── */
+const WIDE = [1, 640, 322];
+const CUT = EXT ? {
+  length: 30,
+  captions: [[0, 3.7, "You ask ChatGPT to explain something"], [3.8, 9.7, "Paste it into your notes, and the math breaks"], [9.9, 12.5, "Add the Copy Anywhere extension"], [12.6, 17.2, "Copy as usual"], [17.4, 22.6, "Paste as usual. The math stays intact"], [22.8, 27.5, "Same copy, same paste"]],
+  pan: [[0, 0, 0], [3.6, 4.5, 1], [9.5, 10.4, 0], [17.1, 18, 1], [22.4, 23.3, 2]],
+  cam: [[0, 0, WIDE], [.5, 2.7, [1.25, 660, 330]], [3.3, 4.1, WIDE], [5.7, 7, [2, 540, 270]], [8.7, 9.6, WIDE], [15, 15.9, [1.5, 900, 450]], [16.5, 17.3, WIDE], [19.4, 20.7, [2, 540, 275]], [21.7, 22.6, WIDE]],
+  mouse: [[0, 0, [760, 420]], [.5, 1.1, [280, 113]], [1.2, 2.6, [1048, 500]], [3.7, 4.6, [700, 330]], [9.6, 10.6, [860, 520]], [12.6, 13.2, [280, 113]], [13.3, 14.5, [1048, 500]], [17.2, 18.1, [700, 330]]],
+  select: [[1.15, 3.6], [13.25, 17]], keys: [[2.9, "C"], [5, "V"], [14.7, "C"], [18.6, "V"]], clicks: [], broken: 5.2, clean: 18.8, marks: 6.6, end: 26.5, cursorOff: 22.2,
+} : PDF ? {
+  // Text and action never share the screen: the titles slide through like the windows do.
+  length: 34,
+  captions: [], titles: [[0, "PDFs don’t paste well."], [3, "Now they do."]],
+  pan: [[0, 0, 0], [1.7, 2.6, 1], [6, 6.9, 2], [11.7, 12.6, 3], [14.2, 15.1, 4], [21.8, 22.7, 5], [27.6, 28.5, 6]],
+  cam: [[0, 0, WIDE], [2.9, 5.1, [1.2, 640, 330]], [5.6, 6.4, WIDE], [8.1, 9.4, [1.9, 560, 290]], [10.9, 11.8, WIDE], [19.4, 20.4, [1.28, 640, 200]], [21.4, 22.2, WIDE], [23.9, 25.2, [1.6, 640, 330]], [26.8, 27.7, WIDE]],
+  mouse: [[0, 0, [860, 560]], [2.9, 3.5, [306, 100]], [3.6, 5, [760, 507]], [6.1, 7, [860, 420]], [12.6, 13.4, [1180, 700]], [15.4, 16.8, [690, 428]], [19.6, 20.6, [275, 106]], [21.9, 22.9, [900, 478]]],
+  select: [[3.55, 6]], keys: [[5.3, "C"], [7.4, "V"], [23.2, "V"]], clicks: [20.9], broken: 7.6, clean: 23.4, marks: 9, end: 30.8, cursorOff: 27.3,
+  over: 16.2, drop: 17.1, read: 19.1, cursorAway: [[0, 2.5], [11.5, 15.1]],
+} : {
+  length: 30,
+  captions: [[0, 3.7, "You ask ChatGPT to explain something"], [3.8, 9.7, "Paste it into your notes, and the math breaks"], [9.9, 12.9, "So paste it into Copy Anywhere first"], [13, 15.4, "Choose where it goes"], [15.6, 21.3, "Paste again. Now it looks right"], [21.6, 27.5, "Works with screenshots and PDFs too"]],
+  pan: [[0, 0, 0], [3.6, 4.5, 1], [9.5, 10.4, 2], [15.2, 16.1, 3], [21.1, 22, 4]],
+  cam: [[0, 0, WIDE], [.5, 2.7, [1.25, 660, 330]], [3.3, 4.1, WIDE], [5.7, 7, [2, 540, 270]], [8.7, 9.6, WIDE], [12.6, 13.6, [1.28, 640, 200]], [14.7, 15.5, WIDE], [17.6, 18.9, [2, 540, 275]], [20.4, 21.3, WIDE]],
+  mouse: [[0, 0, [760, 420]], [.5, 1.1, [280, 113]], [1.2, 2.6, [1048, 500]], [3.7, 4.6, [700, 330]], [9.6, 11, [330, 470]], [12.9, 13.7, [275, 106]], [15.3, 16.2, [700, 330]]],
+  select: [[1.15, 3.6]], keys: [[2.9, "C"], [5, "V"], [11.7, "V"], [16.7, "V"]], clicks: [14], broken: 5.2, clean: 16.9, marks: 6.6, end: 26.5, cursorOff: 20.9,
+};
+
+/* ── Build ── */
+const gpt = PDF ? win("binary-search.pdf", '<div class="reader"><img src="assets/pdf-page.png"></div>') : win("chatgpt.com", GPT), bad = win("notion.com", NOTION(PDF ? PDF_BROKEN : BROKEN));
+const site = EXT ? null : win("copy-anywhere.com", (PDF ? ["idle", "pdf-over", "pdf-busy", "pdf-result", "pdf-hover", "pdf-copied"] : ["idle", "result", "hover", "copied"]).map((n) => `<img id="s-${n}" src="assets/${n}.png">`).join(""));
+const progress = PDF && add('<div class="progress"></div>', site.cam);
+const good = win("notion.com", NOTION(PDF ? PDF_CLEAN : CLEAN));
+const titles = (CUT.titles || []).map(([place, text]) => [add(`<div class="title">${text}</div>`), place]);
+const places = PDF ? [...titles, [gpt, 1], [bad, 2], [site, 4], [good, 5]] : EXT ? [[gpt, 0], [bad, 1], [good, 1]] : [[gpt, 0], [bad, 1], [site, 2], [good, 3]];
+const toast = add('<div class="toast">Copy Anywhere · Copied and formatted</div>', gpt.cam);
+const captions = CUT.captions.map(([a, b, text]) => ({ a, b, el: add(`<div class="caption">${text}</div>`) }));
+const keys = CUT.keys.map(([t, k]) => ({ t, el: add(`<div class="keys"><b>⌘</b><b>${k}</b></div>`) }));
+const file = PDF && add('<div id="file"><img src="assets/pdf-page.png"><span>binary-search.pdf</span></div>');
+const ring = add('<div id="ring"></div>');
+const cursor = add('<svg id="cursor" viewBox="0 0 23 30"><path d="M2 1.500v21.500l5.200-4.900 3.300 8 4-1.700-3.300-7.800h7.200z" fill="#111" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>');
+
+let pairs = [];
+if (EXT || PDF) {
+  const crop = (x, body) => { const c = add(`<div class="card" style="left:${x}px;width:800px;${PDF ? "height:620px;top:230px" : "height:700px"}">${NOTION(body)}</div>`, PDF ? film : stage); const n = c.querySelector(".notion"); n.style.transform = PDF ? "translate(-352px,-150px) scale(1.4)" : "translate(-376px,-168px) scale(1.5)"; for (const s of ["h1", ".crumb", ".empty", ".caret"]) n.querySelector(s).remove(); for (const r of n.querySelectorAll(".raw")) r.style.setProperty("--m", 1); return c; };
+  // Narrower column, so the whole paste fits half the screen.
+  const [a, b] = PDF ? [28.1, 32] : [23, 27.5], label = (x, text) => PDF ? null : add(`<div class="pairlabel" style="left:${x}px">${text}</div>`);
+  pairs = [{ a, b, el: crop(130, PDF ? PDF_BROKEN : BROKEN), label: label(130, "Without the extension") }, { a: a + .25, b, el: crop(990, PDF ? PDF_CLEAN : CLEAN), label: label(990, "With it") }];
+  for (const p of pairs) Object.assign(p.el.querySelector(".body").style, { width: PDF ? "514px" : "505px" });
+} else {
+  const pic = (x, w, src, css) => add(`<div class="card" style="left:${x}px;width:${w}px;top:226px;height:${750}px"><img src="assets/${src}" style="${css}"></div>`);
+  pairs = [
+    { a: 21.7, b: 24.2, el: pic(110, 820, "slide.png", "width:820px;top:67px"), label: add('<div class="pairlabel" style="left:110px;width:820px;top:990px">A screenshot</div>') },
+    { a: 22.4, b: 24.2, el: pic(990, 820, "slide-body.png", "width:740px;left:40px;top:60px"), label: add('<div class="pairlabel" style="left:990px;width:820px;top:990px">Text you can edit</div>') },
+    { a: 24.1, b: 27.5, el: pic(110, 820, "binary-search.png", "width:820px;top:67px"), label: add('<div class="pairlabel" style="left:110px;width:820px;top:990px">A PDF</div>') },
+    { a: 24.8, b: 27.5, el: pic(990, 820, "pdf-body.png", "width:740px;left:40px;top:60px"), label: add('<div class="pairlabel" style="left:990px;width:820px;top:990px">Text you can edit</div>') },
+  ];
+}
+const icon = EXT && add('<img id="appicon" src="assets/logo.svg">');
+const end = add(EXT ? '<div id="end"><svg class="logo" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#fff"/><path fill="#1d6b55" d="M79.5 28h-32c-4.4 0-8 3.6-8 8v37.5h8V36h32V28Zm12.500 13.500h-32c-4.400 0-8 3.600-8 8v42.500c0 4.400 3.600 8 8 8h32c4.400 0 8-3.600 8-8V49.500c0-4.400-3.600-8-8-8Zm0 50.500h-32V49.500h32V92Z"/></svg><h1>Copy Anywhere</h1><p>Free in the Chrome Web Store</p></div>' : '<div id="end"><svg class="logo" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#fff"/><path fill="#1d6b55" d="M79.5 28h-32c-4.4 0-8 3.6-8 8v37.5h8V36h32V28Zm12.500 13.500h-32c-4.400 0-8 3.600-8 8v42.500c0 4.400 3.600 8 8 8h32c4.400 0 8-3.600 8-8V49.500c0-4.400-3.600-8-8-8Zm0 50.500h-32V49.500h32V92Z"/></svg><h1>copy-anywhere.com</h1>' + (PDF ? "" : "<p>Free, nothing to install</p>") + '</div>', film);
+
+/* Selection: one highlight per line, filled up to the pointer. */
+let lines = [];
+function measure() {
+  if (PDF) { // Text lines on the page, measured on a 1200 px wide copy of it.
+    const k = 820 / 1200, page = gpt.querySelector(".reader"), code = [[146, 292], [212, 376], [212, 390], [278, 162], [212, 374], [278, 212], [212, 80], [278, 228]];
+    lines = [[114, 104, 322, 52], [114, 196, 920, 40], [385, 268, 425, 68], ...code.map(([x, w], i) => [x, 392 + i * 39.4, w, 36])].map(([x, y, w, h]) => ({ x: 230 + x * k, y: 18 + y * k, w: w * k, h: h * k, el: add('<div class="hl"></div>', page) }));
+    return;
+  }
+  const cam = gpt.cam.getBoundingClientRect(), k = cam.width / 1280, answer = gpt.querySelector(".answer");
+  const rows = [...answer.querySelectorAll("h2, p, .eq, tr")].map((el) => { const r = el.getBoundingClientRect(); return { x: (r.x - cam.x) / k, y: (r.y - cam.y) / k, w: r.width / k, h: r.height / k, el }; });
+  lines = rows.map((r) => { let w = r.w; if (/^(H2|P)$/.test(r.el.tagName)) { const g = document.createRange(); g.selectNodeContents(r.el); w = g.getBoundingClientRect().width / k; } const el = document.createElement("div"); el.className = "hl"; answer.before(el); return { ...r, w, el }; });
+}
+
+const toScreen = ([z, fx, fy], [x, y]) => { const s = 1.25 * z, ox = clamp(800 - fx * s, 1600 - 1280 * s, 0), oy = clamp(403 - fy * s, 806 - 645 * s, 0); return { s, ox, oy, x: 160 + ox + x * s, y: 224 + oy + y * s }; };
+
+window.seek = (t) => {
+  const cam = track(t, CUT.cam), pan = track(t, CUT.pan), at = track(t, CUT.mouse, soft), c = toScreen(cam, at);
+  for (const [w, place] of places) {
+    const dx = (place - pan) * 1840, swapped = EXT && ((w === bad && t > 11) || (w === good && t <= 11));
+    w.style.visibility = Math.abs(dx) < 1900 && !swapped ? "visible" : "hidden";
+    w.style.transform = `translateX(${dx}px)`;
+    if (w.cam) w.cam.style.transform = `translate(${c.ox}px,${c.oy}px) scale(${c.s})`;
+  }
+  for (const [w, at] of [[bad, CUT.broken], [good, CUT.clean]]) {
+    const on = t >= at, k = out(span(t, at, at + .35)), body = w.querySelector(".body");
+    body.style.opacity = on ? k : 0; body.style.transform = `translateY(${(1 - k) * 8}px)`;
+    w.querySelector(".empty").style.opacity = on ? 0 : 1;
+    w.querySelector(".caret").style.opacity = !on && t % 1 < .55 ? 1 : 0;
+  }
+  [...bad.querySelectorAll(".raw")].forEach((r, i) => r.style.setProperty("--m", soft(span(t, CUT.marks + i * .12, CUT.marks + i * .12 + .45))));
+  const sel = CUT.select.find(([a, b]) => t >= a && t < b);
+  for (const l of lines) {
+    const reached = sel && at[1] >= l.y - 2, last = PDF ? at[1] < l.y + l.h + 1 : at[1] < l.y + l.h + 8 && at[1] < 499;
+    Object.assign(l.el.style, { left: l.x - 3 + "px", top: l.y - 1 + "px", height: l.h + 2 + "px", width: (reached ? (last ? clamp(at[0] - l.x, 0, l.w) : l.w) + 6 : 0) + "px" });
+  }
+  for (const { a, b, el } of captions) { const v = show(t, a, b, .28); el.style.opacity = a === 0 && t < .3 ? 1 : v; el.style.transform = `translateY(${a === 0 ? 0 : (1 - out(span(t, a, a + .45))) * 16}px)`; }
+  for (const { t: k, el } of keys) { el.style.opacity = show(t, k - .3, k + .95, .18); const press = show(t, k - .02, k + .3, .12); el.style.transform = `translateY(${(1 - out(span(t, k - .3, k))) * 22}px)`; for (const b of el.children) b.style.transform = `translateY(${press * 5}px) scale(${1 - press * .07})`; }
+  const click = CUT.clicks.map((k) => show(t, k - .1, k + .16, .12)).reduce((a, b) => Math.max(a, b), 0);
+  cursor.style.transform = `translate(${c.x - 4}px,${c.y - 3}px) scale(${(1 + (cam[0] - 1) * .25) * (1 - click * .16)})`;
+  cursor.style.opacity = Math.min(1 - span(t, CUT.cursorOff, CUT.cursorOff + .3), ...(CUT.cursorAway || []).map(([a, b]) => Math.max(a ? 1 - span(t, a, a + .2) : 0, span(t, b, b + .25))));
+  const k = CUT.clicks.find((k) => t >= k && t < k + .5); ring.style.opacity = k ? 1 - span(t, k, k + .5) : 0; ring.style.transform = `translate(${c.x}px,${c.y}px) scale(${k ? .3 + out(span(t, k, k + .5)) : 0})`;
+  if (PDF) {
+    const { over, drop, read } = CUT, done = soft(span(t, read, read + .18)), hold = span(t, 15.1, 15.4) * (1 - soft(span(t, drop, drop + .22)));
+    for (const [n, v] of [["idle", 1], ["pdf-over", t >= over && t < drop + .1 ? 1 : 0], ["pdf-busy", soft(span(t, drop + .1, drop + .3))], ["pdf-result", done], ["pdf-hover", t > 20.5 ? 1 : 0], ["pdf-copied", t > 20.93 ? 1 : 0]]) document.getElementById("s-" + n).style.opacity = v;
+    document.getElementById("s-pdf-result").style.transform = `translateY(${(1 - out(span(t, read, read + .55))) * 40}px)`;
+    progress.style.opacity = soft(span(t, drop + .1, drop + .3)) * (1 - done);
+    progress.style.setProperty("--p", track(t, [[0, 0, .04], [drop + .2, drop + .9, .2], [read - .55, read - .05, 1]], out));
+    file.style.opacity = hold; file.style.transform = `translate(${c.x}px,${c.y}px) rotate(${3 * (1 - span(t, over, over + .3))}deg) scale(${1 - .35 * soft(span(t, drop, drop + .22))})`;
+  } else if (site) {
+    const pasted = soft(span(t, 11.95, 12.13)), y = (1 - out(span(t, 11.95, 12.5))) * 40;
+    for (const [n, v] of [["idle", 1], ["result", pasted], ["hover", t > 13.6 ? 1 : 0], ["copied", t > 14.03 ? 1 : 0]]) { const im = document.getElementById("s-" + n); im.style.opacity = v; if (n === "result") im.style.transform = `translateY(${y}px)`; }
+  }
+  toast.style.opacity = EXT ? show(t, 14.9, 17.6, .2) : 0; toast.style.transform = `translateY(${(1 - out(span(t, 14.9, 15.25))) * 12}px)`;
+  if (icon) {
+    const pop = back(span(t, 10.4, 10.95)), fly = io(span(t, 11.7, 12.5)), hide = 1;
+    const x = 960 + (1712 - 960) * fly, y = 610 + (198 - 610) * fly, s = pop * (1 + (34 / 220 - 1) * fly);
+    icon.style.opacity = t >= 10.4 ? hide : 0; icon.style.transform = `translate(${x - pan * 1840 * (t > 12.5 ? 1 : 0)}px,${y}px) scale(${s})`;
+    icon.style.visibility = t > 18.2 ? "hidden" : "visible";
+  }
+  for (const { a, b, el, label } of pairs) { const v = Math.min(span(t, a, a + .3), 1 - span(t, b - .25, b)), y = (1 - out(span(t, a, a + .6))) * 46; for (const n of [el, label]) if (n) { n.style.opacity = v; n.style.transform = `translateY(${y}px)`; } }
+  const e = io(span(t, CUT.end, CUT.end + .8)); end.style.clipPath = `inset(${(1 - e) * 100}% 0 0)`;
+  [...end.children].forEach((n, i) => { const v = out(span(t, CUT.end + .45 + i * .1, CUT.end + 1.05 + i * .1)); n.style.opacity = v; n.style.transform = `translateY(${(1 - v) * 28}px)`; });
+};
+window.ready = (async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode())); seek(0); await document.fonts.ready; measure(); seek(0); return CUT.length; })();
+if (q.has("play")) ready.then((n) => { const s = performance.now(); (function f() { seek(((performance.now() - s) / 1000) % n); requestAnimationFrame(f); })(); });
+</script>
+</body>
+</html>

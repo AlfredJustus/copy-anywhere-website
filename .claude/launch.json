@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "website",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web/node_modules/next/dist/bin/next",
+        "dev",
+        "web",
+        "--webpack",
+        "--port",
+        "3123"
+      ],
+      "port": 3123
+    },
+    {
+      "name": "redesign",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web-redesign/node_modules/next/dist/bin/next",
+        "dev",
+        "web-redesign",
+        "--webpack",
+        "--port",
+        "3124"
+      ],
+      "port": 3124
+    }
+  ]
+}
