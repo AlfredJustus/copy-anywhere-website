@@ -7,6 +7,7 @@ import { LogoScrap, Scraps, Sheet } from "@/components/Paper";
 import { ResultPreview } from "@/components/ResultPreview";
 import { parseHtmlToBlocks } from "@/lib/parity/htmlParser";
 import { markdownToBlocks } from "@/lib/markdown";
+import { readRatings, restoreRatings } from "@/lib/pdf-ratings";
 import { ocrImage, readFileAsBase64, checkQuota } from "@/lib/ocr";
 import { EXAMPLES, EXAMPLE_EVENT, type ExampleId } from "@/lib/examples";
 import { MODELS, type FormatSlug, type ModelSlug } from "@/lib/config/models";
@@ -143,16 +144,19 @@ export function Converter({ formatSlug, source = "any", from = "chatgpt", autoFo
         canvas.height = Math.ceil(viewport.height);
         await page.render({ canvas, canvasContext: context, viewport }).promise;
         if (run !== runRef.current) return;
-        pages.push(ocrImage(canvas.toDataURL("image/png").split(",")[1], "pdf", i).then((markdown) => {
+        const image = canvas.toDataURL("image/png").split(",")[1];
+        // Optional PDF hints run alongside OCR. A missing text layer is harmless.
+        const ratings = readRatings(page, viewport, context).catch(() => []);
+        pages.push(Promise.all([ocrImage(image, "pdf", i), ratings]).then(([markdown, hints]) => {
           read += 1;
           if (run === runRef.current) setStatus({ text: `Read ${read} of ${total} ${total === 1 ? "page" : "pages"}`, done: 0.2 + 0.8 * (read / total) });
-          return markdown;
+          return restoreRatings(markdown, hints);
         }));
         if (read === 0) setStatus({ text: total === 1 ? "Reading your PDF" : `Reading ${total} pages`, done: 0.2 * (i / total) });
       }
 
       const markdown = (await Promise.all(pages))
-        .map((text) => (text || "").trim())
+        .map((text) => (text || "").trim().replace(/(?:^|\n)[ \t]*\\?<div\s+align=["']center["']>\s*\d{1,4}\s*\\?<\/div>$/i, ""))
         .filter(Boolean)
         .join("\n\n")
         .replace(/^\s*Page\s+\d+\s*$/gim, "")
