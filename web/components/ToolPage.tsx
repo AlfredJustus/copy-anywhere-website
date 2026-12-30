@@ -35,7 +35,7 @@ export function LinkList({ items }: { items: ToolLink[] }) {
 export function ExtensionNote({ children = "Do this often?" }: { children?: ReactNode }) {
   return (
     <p className="note">
-      {children} <Link className="text-link" href="/extension">The Chrome extension</Link> keeps the formatting when you copy, so you can skip this page.
+      {children} <Link className="text-link" href="/extension">The Chrome extension</Link> keeps the formatting when you copy, so you can skip this page. For slides and images in your browser, use <Link className="text-link" href="/snip">the screenshot extension</Link>.
     </p>
   );
 }

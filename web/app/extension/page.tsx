@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BreadcrumbSchema } from "@/components/BreadcrumbSchema";
 import { DemoVideo } from "@/components/DemoVideo";
 import { Destinations, ProductPage, StoreLink } from "@/components/ProductPage";
-import { CWS_LISTING_URL, SNIP_LISTING_URL } from "@/lib/config/models";
+import { CWS_LISTING_URL } from "@/lib/config/models";
 
 const title = "Copy from any website without breaking the math – Copy Anywhere";
 const description =
@@ -21,7 +21,6 @@ export default function ExtensionPage() {
     <>
       <BreadcrumbSchema items={[{ name: "Chrome Extension", href: "/extension" }]} />
       <ProductPage
-        color="green"
         title="Copy from any website without breaking the math"
         lead={<>Works in ChatGPT, Claude, Gemini, Wikipedia and most other sites. Equations, tables and code stay intact in <Destinations />.</>}
         action={<><StoreLink href={CWS_LISTING_URL} /><span>Free, no account</span></>}
@@ -32,7 +31,7 @@ export default function ExtensionPage() {
           { term: "Google Docs", text: "Equations paste as images there. Turn this on first from the toolbar icon. It’s off when you install." },
           { term: "What you copy stays with you", text: "Everything happens in your browser. Many banking, health and other private sites are off from the start, and you can turn off any other site yourself." },
         ]}
-        other={SNIP_LISTING_URL && <>Need to copy from a PDF, slide or image? <Link href="/snip">Use the screenshot extension</Link>.</>}
+        other={<>Need to copy from a PDF, slide or image? <Link href="/snip">Use the screenshot extension</Link>.</>}
       />
     </>
   );

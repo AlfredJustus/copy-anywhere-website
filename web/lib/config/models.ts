@@ -55,5 +55,6 @@ export const SITE_URL = "https://copy-anywhere.com";
 export const CWS_LISTING_URL =
   "https://chromewebstore.google.com/detail/copy-anywhere-math-code-t/mkicjobmipolpogeimbgdhikjbiilked";
 
-/** Screenshot extension. Empty until it is in the Chrome Web Store. While empty, /snip says "coming soon" and nothing links to it. */
-export const SNIP_LISTING_URL: string = "";
+/** Snip, the screenshot extension */
+export const SNIP_LISTING_URL =
+  "https://chromewebstore.google.com/detail/math-ocr-images-pdfs-to-n/kpcjioommhpbdfbihhjfoikoeedkapeh";

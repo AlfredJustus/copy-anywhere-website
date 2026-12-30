@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Copy Anywhere comparisons. Open with ?v=split, ?v=switch or ?v=pdf-split, add &play to watch it live</title>
+<title>Copy Anywhere comparisons. Open with ?v=split, ?v=switch, ?v=pdf-split or ?v=snip, add &play to watch it live</title>
 <link rel="stylesheet" href="assets/katex.min.css">
 <link rel="stylesheet" href="shared.css">
 <style>
@@ -27,13 +27,24 @@
   #switch { position: absolute; left: 460px; top: 24px; width: 1000px; height: 88px; border-radius: 44px; background: #fff; box-shadow: 0 0 0 1px rgba(18,50,40,.12); }
   #switch i { position: absolute; left: 8px; top: 8px; width: 492px; height: 72px; border-radius: 36px; background: #1b1f1d; }
   #switch b { position: absolute; top: 0; width: 492px; text-align: center; font-size: 42px; line-height: 86px; font-weight: 600; letter-spacing: -.02em; }
+  /* The Snip extension, same values as its capture.css. The viewport is the visible part of the page. */
+  .deck { position: absolute; left: 0; top: 0; width: 581px; height: 547px; background: #e6e9e7; overflow: hidden; }
+  .deck > img { position: absolute; left: 20px; top: 71px; width: 540px; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 8px 24px rgba(0,0,0,.08); }
+  .deck > div { position: absolute; visibility: hidden; }
+  .deck .dim { inset: 0; background: rgb(27 31 29 / .45); }
+  .deck .area { border: 2px solid #ffd02e; box-shadow: 0 0 0 200vmax rgb(27 31 29 / .45); }
+  .deck :is(.hint, .message) { border-radius: 6px; background: #ffd02e; color: #1b1f1d; font: 600 15px/1.4 system-ui, sans-serif; white-space: nowrap; }
+  .deck .hint { top: 24px; left: 50%; transform: translateX(-50%); padding: 11px 16px; }
+  .deck .message { right: 24px; bottom: 24px; padding: 12px 16px; }
+  #cross { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; visibility: hidden; }
+
   .keys { right: auto; width: 400px; bottom: 60px; }
 </style>
 <body>
 <div id="film"><div id="stage"></div></div>
 <script src="assets/katex.min.js"></script>
 <script>
-const q = new URLSearchParams(location.search), V = q.get("v") || "split", PDF = V === "pdf-split";
+const q = new URLSearchParams(location.search), V = q.get("v") || "split", PDF = V === "pdf-split", SNIP = V === "snip";
 const stage = document.getElementById("stage");
 </script>
 <script src="shared.js"></script>
@@ -47,6 +58,9 @@ const CUT = {
   // ChatGPT and Notion stay side by side; the switch says which run this is.
   switch: { length: 15, select: [.8, 6.9], again: [8, 99], copy: [2.4, 280], copy2: [9.6, 280], paste: [[3.7, 1430], [11, 1430]], broken: 3.9, clear: 7.3, clean: 11.2, marks: 4.6, flip: 7.1, cursorOff: 12.4,
     mouse: [[0, 0, [640, 900]], [.1, .7, [84, 326]], [.8, 2, [880, 1000]], [2.7, 3.4, [1660, 960]], [6.2, 7, [1210, 72]], [7.4, 8, [84, 326]], [8.1, 9.3, [880, 1000]], [10, 10.7, [1660, 960]]] },
+  // The Snip extension: one run, from the shortcut to the paste. Reading took 2.7 seconds for real; here it takes 1.
+  snip: { length: 10.3, start: [.9, 490], hold: 2.6, release: 3.9, read: 5, paste: [[6.4, 1430]], clean: 6.6, cursorOff: 7.9,
+    mouse: [[0, 0, [640, 960]], [1.5, 2.3, [106, 346]], [2.7, 3.7, [856, 893]], [5.3, 6.1, [1660, 960]]] },
   // Left: straight out of the PDF. Right: through the website.
   "pdf-split": { length: 19, select: [.7, 3.6], copy: [2.5, 960], slide: [3.1, 4], paste: [[4.7, 490], [14.4, 1430]], broken: 4.9, clean: 14.6, marks: 5.6, cursorOff: 15.6,
     mouse: [[0, 0, [1200, 860]], [.1, .7, [480, 246]], [.8, 2.1, [1090, 838]], [3.1, 4, [2050, 1180]], [7.2, 8.5, [1400, 560]], [11.1, 12, [1096, 342]], [12.8, 13.6, [1660, 960]]],
@@ -58,10 +72,14 @@ const CUT = {
 const bar = (url) => `<div class="bar"><i style="left:22px;background:#ff5f57"></i><i style="left:46px;background:#febc2e"></i><i style="left:70px;background:#28c840"></i><div class="url">${url}</div></div>`;
 const layer = (html, scale) => `<div class="layer"><div class="page" style="transform:scale(${scale})">${html}</div></div>`;
 const half = (x, url, ...layers) => add(`<div class="half" style="left:${x}px">${bar(url)}${layers.join("")}</div>`);
-const SMALL = 1.55, BIG = 1840 / 1280, SPLIT = V !== "switch";
+const SMALL = 1.55, BIG = 1840 / 1280, SPLIT = !SNIP && V !== "switch";
+const toggled = V === "switch";
 const [BAD, GOOD] = PDF ? [PDF_BROKEN, PDF_CLEAN] : [BROKEN, CLEAN];
 let source, left, right, site;
-if (SPLIT) {
+if (SNIP) {
+  source = half(LEFT, "physics-lecture.pdf", layer('<div class="deck"><img src="assets/slide.png"><div class="dim"></div><div class="area"></div><div class="hint">Drag over what you want to copy. Press Esc to cancel.</div><div class="message"></div></div>', SMALL));
+  right = half(RIGHT, "notion.com", layer(NOTION(SNIP_CLEAN), SMALL));
+} else if (SPLIT) {
   source = add(`<div class="full">${bar(PDF ? "binary-search.pdf" : "chatgpt.com")}${layer(PDF ? '<div class="reader"><img src="assets/pdf-page.png"></div>' : GPT, BIG)}</div>`);
   left = half(LEFT, "notion.com", layer(NOTION(BAD), SMALL));
   right = half(RIGHT, PDF ? "copy-anywhere.com" : "notion.com", layer(NOTION(GOOD), SMALL), ...(PDF ? [layer(["idle", "pdf-over", "pdf-busy", "pdf-result", "pdf-hover", "pdf-copied"].map((n) => `<img data-s="${n}" src="assets/${n}.png">`).join("") + '<div class="progress"></div>', 1)] : []));
@@ -70,20 +88,22 @@ if (SPLIT) {
   source = half(LEFT, "chatgpt.com", layer(GPT, SMALL));
   right = half(RIGHT, "notion.com", layer(NOTION(BAD + GOOD), SMALL));
 }
-const labels = SPLIT ? (PDF ? ["Copied from the PDF", "With Copy Anywhere"] : ["Without the extension", "With the extension"]).map((text, i) => add(`<div class="label ${i ? "with" : ""}" style="left:${i ? RIGHT : LEFT}px">${text}</div>`)) : [];
-const toggle = !SPLIT && add('<div id="switch"><i></i><b style="left:8px">Without the extension</b><b style="left:500px">With the extension</b></div>');
-const toast = !SPLIT && add('<div class="toast">Copy Anywhere · Copied and formatted</div>', source.querySelector(".page"));
+const labels = !toggled ? (SNIP ? ["A slide you can’t copy from", "What you paste"] : PDF ? ["Copied from the PDF", "With Copy Anywhere"] : ["Without the extension", "With the extension"]).map((text, i) => add(`<div class="label ${i ? "with" : ""}" style="left:${i ? RIGHT : LEFT}px">${text}</div>`)) : [];
+const toggle = toggled && add('<div id="switch"><i></i><b style="left:8px">Without the extension</b><b style="left:500px">With the extension</b></div>');
+const toast = toggled && add('<div class="toast">Copy Anywhere · Copied and formatted</div>', source.querySelector(".page"));
 if (toast) Object.assign(toast.style, { right: "auto", bottom: "auto", left: "272px", top: "484px", zIndex: 2 });
-const keys = [[...CUT.copy, "C"], ...(CUT.copy2 ? [[...CUT.copy2, "C"]] : []), ...CUT.paste.map((p) => [...p, "V"])].map(([t, x, k]) => ({ t, el: add(`<div class="keys" style="left:${x - 200}px"><b>⌘</b><b>${k}</b></div>`) }));
+const keys = [SNIP ? [...CUT.start, "E"] : [...CUT.copy, "C"], ...(CUT.copy2 ? [[...CUT.copy2, "C"]] : []), ...CUT.paste.map((p) => [...p, "V"])].map(([t, x, k]) => ({ t, el: add(`<div class="keys" style="left:${x - 200}px"><b>⌘</b><b>${k}</b></div>`) }));
 const file = PDF && add('<div id="file"><img src="assets/pdf-page.png"><span>binary-search.pdf</span></div>');
 const ring = add('<div id="ring"></div>');
 const cursor = add('<svg id="cursor" viewBox="0 0 23 30"><path d="M2 1.500v21.500l5.200-4.900 3.300 8 4-1.700-3.300-7.800h7.200z" fill="#111" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg>');
-const bodies = [[stage.querySelector(".broken"), CUT.broken, CUT.clear], [stage.querySelector(".clean"), CUT.clean]];
+const cross = SNIP && add('<svg id="cross" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="#fff" stroke-width="3.4"/><path d="M12 3v18M3 12h18" stroke="#111" stroke-width="1.5"/></svg>');
+const bodies = [[stage.querySelector(".broken"), CUT.broken, CUT.clear], [stage.querySelector(".clean"), CUT.clean]].filter(([body]) => body);
 
 /* Selection: one highlight per line, filled up to the pointer. */
 let lines = [];
 const origin = SPLIT ? [40, 102, BIG] : [LEFT, 190, SMALL];
 function measure() {
+  if (SNIP) return;
   if (PDF) { // Text lines on the page, measured on a 1200 px wide copy of it.
     const k = 820 / 1200, page = source.querySelector(".reader"), code = [[146, 292], [212, 376], [212, 390], [278, 162], [212, 374], [278, 212], [212, 80], [278, 228]];
     lines = [[114, 104, 322, 52], [114, 196, 920, 40], [385, 268, 425, 68], ...code.map(([x, w], i) => [x, 392 + i * 39.4, w, 36])].map(([x, y, w, h]) => ({ x: 230 + x * k, y: 18 + y * k, w: w * k, h: h * k, el: add('<div class="hl"></div>', page) }));
@@ -107,6 +127,14 @@ window.seek = (t) => {
     const k = io(span(t, ...CUT.slide));
     source.style.transform = `translateX(${-k * GONE}px)`; source.style.visibility = k < 1 ? "visible" : "hidden";
     for (const n of [left, right, ...labels]) { n.style.transform = `translateX(${(1 - k) * GONE}px)`; n.style.visibility = k > 0 ? "visible" : "hidden"; }
+  } else if (SNIP) {
+    const { start: [start], hold, release, read } = CUT, deck = source.querySelector(".deck"), put = (name, on) => { const n = deck.querySelector(name); n.style.visibility = on ? "visible" : "hidden"; return n; };
+    const px = (v) => v / SMALL + "px", [x, y] = track(t, CUT.mouse.slice(0, 2), soft), dragging = t >= hold && t < release;
+    put(".dim", t >= start + .1 && t < hold); put(".hint", t >= start + .1 && t < hold);
+    Object.assign(put(".area", dragging).style, { left: px(x - LEFT), top: px(y - 190), width: px(at[0] - x), height: px(at[1] - y) });
+    put(".message", t >= release + .1 && t < read + 3).textContent = t < read ? "Reading your capture…" : "Ready to paste";
+    const aiming = t >= start + .1 && t < release;
+    cross.style.visibility = aiming ? "visible" : "hidden"; cursor.style.visibility = aiming ? "hidden" : "visible"; cross.style.transform = `translate(${at[0]}px,${at[1]}px)`;
   } else {
     const k = io(span(t, CUT.flip, CUT.flip + .35)), [knob, a, b] = toggle.children;
     knob.style.transform = `translateX(${k * 492}px)`; knob.style.background = `color-mix(in srgb, #1d6b55 ${k * 100}%, #1b1f1d)`;
@@ -120,7 +148,7 @@ window.seek = (t) => {
     const filled = bodies.some(([b, on, off = 1e9]) => n.contains(b) && t >= on && t < off + .2);
     n.querySelector(".empty").style.opacity = filled ? 0 : 1; n.querySelector(".caret").style.opacity = !filled && t % 1 < .55 ? 1 : 0;
   }
-  [...bodies[0][0].querySelectorAll(".raw")].forEach((r, i) => r.style.setProperty("--m", soft(span(t, CUT.marks + i * .1, CUT.marks + i * .1 + .45))));
+  [...stage.querySelectorAll(".broken .raw")].forEach((r, i) => r.style.setProperty("--m", soft(span(t, CUT.marks + i * .1, CUT.marks + i * .1 + .45))));
 
   const sel = [CUT.select, CUT.again].find((r) => r && t >= r[0] && t < r[1]), start = sel && sel[0], reach = track(t, CUT.mouse.filter(([a]) => start === undefined || a < start + .5), soft);
   const [mx, my] = [(reach[0] - origin[0]) / origin[2], (reach[1] - origin[1]) / origin[2]];

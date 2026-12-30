@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MODELS, SNIP_LISTING_URL } from "@/lib/config/models";
+import { MODELS } from "@/lib/config/models";
 
 const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] = [
   {
@@ -29,7 +29,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
     heading: "Copy Anywhere",
     links: [
       { href: "/extension", label: "Chrome extension" },
-      ...(SNIP_LISTING_URL ? [{ href: "/snip", label: "Screenshot extension" }] : []),
+      { href: "/snip", label: "Screenshot extension" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
     ],

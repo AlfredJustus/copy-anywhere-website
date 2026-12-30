@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 /** Silent demo that waits for a click. The still is its last frame, the finished result. */
-export function DemoVideo({ name, label }: { name: "demo-pdf" | "demo-extension"; label: string }) {
+export function DemoVideo({ name, label }: { name: "demo-pdf" | "demo-extension" | "demo-snip"; label: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
 

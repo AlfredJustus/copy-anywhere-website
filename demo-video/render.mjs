@@ -2,7 +2,7 @@
 //   node render.mjs site            → out/copy-anywhere-site.mp4
 //   node render.mjs ext             → out/copy-anywhere-ext.mp4
 //   node render.mjs pdf             → out/copy-anywhere-pdf.mp4
-//   node render.mjs split | switch | pdf-split   → the labelled comparisons in compare.html
+//   node render.mjs split | switch | pdf-split | snip   → the labelled comparisons in compare.html
 //   node render.mjs site 3,7.5,12   → stills only, one contact sheet in $TMPDIR
 // Needs ffmpeg and a Playwright Chromium. Set PLAYWRIGHT_FROM to a package.json that has playwright-core.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { createRequire } from "node:module"; import { pathToFileURL } from "node:url"; import { spawnSync } from "node:child_process";
@@ -17,7 +17,7 @@ const open = async () => {
   const browser = await chromium.launch({ executablePath: find(path.join(cache, shell)) });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on("pageerror", (e) => console.error("page error:", e.message));
-  await page.goto(pathToFileURL(path.join(here, /^(split|switch|pdf-split)$/.test(cut) ? "compare.html" : "film.html")).href + "?v=" + cut);
+  await page.goto(pathToFileURL(path.join(here, /^(split|switch|pdf-split|snip)$/.test(cut) ? "compare.html" : "film.html")).href + "?v=" + cut);
   return { browser, page, length: await page.evaluate(() => window.ready) };
 };
 const shoot = async (page, t, file) => { await page.evaluate((t) => window.seek(t), t); await page.screenshot({ path: file, type: "jpeg", quality: 97 }); };

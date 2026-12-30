@@ -17,6 +17,9 @@ const PDF_CLEAN = `<div class="body clean doc"><h2>Binary search</h2><p>Each ste
         low <s>=</s> mid <s>+</s> <em>1</em>
     <u>else</u><small>:</small>
         high <s>=</s> mid <s>-</s> <em>1</em></pre></div>`;
+// What Snip's reading service returned for web/public/slide.png, as Notion shows it.
+const cell = (n, unit) => `<td>${tex(String.raw`${n}\text{ ${unit}}`)}`;
+const SNIP_CLEAN = `<div class="body clean doc"><h2>The simple pendulum</h2><p>For small swings, the period depends only on the length ${L} and gravity ${G}:</p><div class="eq">${T}</div><p>Measured with ${tex(String.raw`g = 9.81\text{ m/s}^2`)}.</p><table><tr><th>Length<th>Period${[["0.25", "1.00"], ["0.50", "1.42"], ["1.00", "2.01"]].map(([l, p]) => "<tr>" + cell(l, "m") + cell(p, "s")).join("")}</table></div>`;
 const ico = (top, d) => `<svg viewBox="0 0 24 24" style="top:${top}px">${d}</svg>`;
 const GPT = `<div class="gpt"><div class="side"><img src="assets/openai.svg">${ico(66, '<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M9 15l1-4 8-8 3 3-8 8z"/>')}${ico(104, '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>')}${ico(142, '<path d="M4 20l1.5-4A8.500 8.500 0 1 1 9 19z"/>')}</div>
   <div class="bubble">Explain the simple pendulum for my notes</div>

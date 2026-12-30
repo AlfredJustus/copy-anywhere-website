@@ -2,16 +2,6 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import styles from "./ProductPage.module.css";
 
-const EQUATION =
-  '<math display="block"><mi>T</mi><mo>=</mo><mn>2</mn><mi>π</mi><msqrt><mfrac><mi>L</mi><mi>g</mi></mfrac></msqrt></math>';
-const L = "<math><mi>L</mi></math>";
-const G = "<math><mi>g</mi></math>";
-const G_VALUE = "<math><mi>g</mi><mo>=</mo><mn>9.81</mn></math>";
-
-function MathML({ html }: { html: string }) {
-  return <span dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
 function AppName({ logo, children }: { logo: string; children: string }) {
   return (
     <span className={styles.app}>
@@ -28,61 +18,23 @@ export const Destinations = () => (
   </>
 );
 
-/** What both products produce from the same notes. */
-export const CleanNotes = ({ table = false }: { table?: boolean }) => (
-  <div className={styles.sample}>
-    <h2>The simple pendulum</h2>
-    <p>
-      For small swings, the period depends only on the length <MathML html={L} /> and gravity <MathML html={G} />:
-    </p>
-    <div dangerouslySetInnerHTML={{ __html: EQUATION }} />
-    <p>Measured with <MathML html={G_VALUE} /> m/s².</p>
-    {table && (
-      <table>
-        <thead>
-          <tr><th>Length</th><th>Period</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>0.25 m</td><td>1.00 s</td></tr>
-          <tr><td>0.50 m</td><td>1.42 s</td></tr>
-          <tr><td>1.00 m</td><td>2.01 s</td></tr>
-        </tbody>
-      </table>
-    )}
-  </div>
-);
-
 interface ProductPageProps {
-  color: "green" | "yellow";
   title: string;
   lead: ReactNode;
   action: ReactNode;
-  /** Either a video or a before and after pair */
-  demo?: ReactNode;
-  before?: { content: ReactNode; caption: string; image?: boolean };
-  after?: { content: ReactNode; caption: string };
+  demo: ReactNode;
   facts: { term: string; text: ReactNode }[];
   other?: ReactNode;
 }
 
-export function ProductPage({ color, title, lead, action, demo, before, after, facts, other }: ProductPageProps) {
+export function ProductPage({ title, lead, action, demo, facts, other }: ProductPageProps) {
   return (
-    <main className={`${styles.page} ${styles[color]}`}>
+    <main className={styles.page}>
       <h1>{title}</h1>
       <p className={styles.lead}>{lead}</p>
       <div className={styles.actions}>{action}</div>
 
-      {demo && <div className={styles.video}>{demo}</div>}
-      {before && after && <div className={styles.demo}>
-        <figure>
-          <div className={`${styles.before} ${before.image ? styles.image : ""}`}>{before.content}</div>
-          <figcaption>{before.caption}</figcaption>
-        </figure>
-        <figure>
-          <div className={styles.after}>{after.content}</div>
-          <figcaption>{after.caption}</figcaption>
-        </figure>
-      </div>}
+      <div className={styles.video}>{demo}</div>
 
       <dl className={styles.facts}>
         {facts.map(({ term, text }) => (
